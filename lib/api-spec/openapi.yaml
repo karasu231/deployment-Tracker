@@ -170,6 +170,8 @@ components:
         - name
         - email
         - membershipType
+        - memberRole
+        - organization
         - qrCode
         - createdAt
       properties:
@@ -183,6 +185,12 @@ components:
           type: ["string", "null"]
         membershipType:
           type: string
+        memberRole:
+          type: string
+          description: Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary)
+        organization:
+          type: string
+          description: Organization affiliation (UERSC, DRRRC, BOTH)
         qrCode:
           type: string
           description: Unique QR code identifier for this member
@@ -198,6 +206,8 @@ components:
         - name
         - email
         - membershipType
+        - memberRole
+        - organization
       properties:
         name:
           type: string
@@ -210,6 +220,12 @@ components:
         membershipType:
           type: string
           enum: [basic, premium, vip]
+        memberRole:
+          type: string
+          enum: [Commander, "Operations Chief", "Logistics Officer", Secretary]
+        organization:
+          type: string
+          enum: [UERSC, DRRRC, BOTH]
         notes:
           type: string
 

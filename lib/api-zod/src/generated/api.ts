@@ -24,6 +24,14 @@ export const ListMembersResponseItem = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   membershipType: zod.string(),
+  memberRole: zod
+    .string()
+    .describe(
+      "Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary)",
+    ),
+  organization: zod
+    .string()
+    .describe("Organization affiliation (UERSC, DRRRC, BOTH)"),
   qrCode: zod.string().describe("Unique QR code identifier for this member"),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
@@ -39,6 +47,13 @@ export const CreateMemberBody = zod.object({
   email: zod.string().email(),
   phone: zod.string().optional(),
   membershipType: zod.enum(["basic", "premium", "vip"]),
+  memberRole: zod.enum([
+    "Commander",
+    "Operations Chief",
+    "Logistics Officer",
+    "Secretary",
+  ]),
+  organization: zod.enum(["UERSC", "DRRRC", "BOTH"]),
   notes: zod.string().optional(),
 });
 
@@ -66,6 +81,14 @@ export const ScanMemberResponse = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   membershipType: zod.string(),
+  memberRole: zod
+    .string()
+    .describe(
+      "Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary)",
+    ),
+  organization: zod
+    .string()
+    .describe("Organization affiliation (UERSC, DRRRC, BOTH)"),
   qrCode: zod.string().describe("Unique QR code identifier for this member"),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
@@ -84,6 +107,14 @@ export const GetMemberResponse = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   membershipType: zod.string(),
+  memberRole: zod
+    .string()
+    .describe(
+      "Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary)",
+    ),
+  organization: zod
+    .string()
+    .describe("Organization affiliation (UERSC, DRRRC, BOTH)"),
   qrCode: zod.string().describe("Unique QR code identifier for this member"),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),

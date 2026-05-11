@@ -5,7 +5,9 @@
  * Member QR Code API
  * OpenAPI spec version: 0.1.0
  */
+import type { MemberInputMemberRole } from "./memberInputMemberRole";
 import type { MemberInputMembershipType } from "./memberInputMembershipType";
+import type { MemberInputOrganization } from "./memberInputOrganization";
 
 export interface MemberInput {
   /** @minLength 1 */
@@ -13,5 +15,7 @@ export interface MemberInput {
   email: string;
   phone?: string;
   membershipType: MemberInputMembershipType;
+  memberRole: MemberInputMemberRole;
+  organization: MemberInputOrganization;
   notes?: string;
 }

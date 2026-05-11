@@ -13,6 +13,10 @@ export interface Member {
   /** @nullable */
   phone?: string | null;
   membershipType: string;
+  /** Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary) */
+  memberRole: string;
+  /** Organization affiliation (UERSC, DRRRC, BOTH) */
+  organization: string;
   /** Unique QR code identifier for this member */
   qrCode: string;
   /** @nullable */

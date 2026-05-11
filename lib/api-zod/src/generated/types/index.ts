@@ -10,5 +10,7 @@ export * from "./errorResponse";
 export * from "./healthStatus";
 export * from "./member";
 export * from "./memberInput";
+export * from "./memberInputMemberRole";
 export * from "./memberInputMembershipType";
+export * from "./memberInputOrganization";
 export * from "./memberStats";

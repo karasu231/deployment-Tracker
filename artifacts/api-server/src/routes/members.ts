@@ -82,6 +82,8 @@ router.post("/members", async (req, res): Promise<void> => {
       email: parsed.data.email,
       phone: parsed.data.phone ?? null,
       membershipType: parsed.data.membershipType,
+      memberRole: parsed.data.memberRole,
+      organization: parsed.data.organization,
       notes: parsed.data.notes ?? null,
       qrCode: tempQr,
     })

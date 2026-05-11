@@ -16,6 +16,10 @@ export interface Member {
   /** @nullable */
   phone?: string | null;
   membershipType: string;
+  /** Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary) */
+  memberRole: string;
+  /** Organization affiliation (UERSC, DRRRC, BOTH) */
+  organization: string;
   /** Unique QR code identifier for this member */
   qrCode: string;
   /** @nullable */
@@ -32,12 +36,33 @@ export const MemberInputMembershipType = {
   vip: "vip",
 } as const;
 
+export type MemberInputMemberRole =
+  (typeof MemberInputMemberRole)[keyof typeof MemberInputMemberRole];
+
+export const MemberInputMemberRole = {
+  Commander: "Commander",
+  Operations_Chief: "Operations Chief",
+  Logistics_Officer: "Logistics Officer",
+  Secretary: "Secretary",
+} as const;
+
+export type MemberInputOrganization =
+  (typeof MemberInputOrganization)[keyof typeof MemberInputOrganization];
+
+export const MemberInputOrganization = {
+  UERSC: "UERSC",
+  DRRRC: "DRRRC",
+  BOTH: "BOTH",
+} as const;
+
 export interface MemberInput {
   /** @minLength 1 */
   name: string;
   email: string;
   phone?: string;
   membershipType: MemberInputMembershipType;
+  memberRole: MemberInputMemberRole;
+  organization: MemberInputOrganization;
   notes?: string;
 }
 
