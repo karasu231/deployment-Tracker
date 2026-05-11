@@ -1,9 +1,23 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Users, UserPlus, QrCode, LayoutDashboard, Shield } from "lucide-react";
+import { Users, UserPlus, QrCode, LayoutDashboard, Shield, Menu, X, LogOut, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+
+const roleColors: Record<string, string> = {
+  Commander: "text-red-400",
+  "Operations Chief": "text-yellow-400",
+  "Logistics Officer": "text-cyan-400",
+  Secretary: "text-green-400",
+};
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const { toast } = useToast();
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -12,67 +26,118 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/scan", label: "Scan QR", icon: QrCode },
   ];
 
+  const handleLogout = async () => {
+    await logout();
+    toast({ title: "Signed out" });
+  };
+
   return (
-    <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-border bg-sidebar flex-shrink-0 hidden md:flex flex-col">
-        <div className="p-6 flex items-center gap-3">
-          <div className="h-8 w-8 rounded bg-primary flex items-center justify-center text-primary-foreground">
-            <Shield size={20} />
+    <div className="min-h-screen w-full bg-background text-foreground flex flex-col">
+      {/* Top header */}
+      <header className="h-14 border-b border-border bg-card flex items-center px-4 gap-3 sticky top-0 z-40">
+        <button
+          onClick={() => setOpen(v => !v)}
+          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          aria-label="Toggle menu"
+          data-testid="button-hamburger"
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
+
+        <div className="flex items-center gap-2 flex-1">
+          <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center shadow-sm shadow-primary/40">
+            <Shield size={14} className="text-primary-foreground" />
           </div>
-          <h1 className="font-bold text-lg tracking-tight uppercase">Access Control</h1>
+          <span className="font-bold tracking-tight text-sm sm:text-base">Deployment Tracker</span>
         </div>
-        
-        <nav className="flex-1 px-4 space-y-1">
+
+        {user && (
+          <div className="flex items-center gap-2">
+            <div className="text-right hidden sm:block">
+              <div className={cn("text-xs font-semibold", roleColors[user.role] ?? "text-primary")}>
+                {user.role}
+              </div>
+              <div className="text-[10px] text-muted-foreground">{user.name}</div>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              aria-label="Sign out"
+              data-testid="button-logout"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Drawer overlay */}
+      {open && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      {/* Slide-in drawer */}
+      <div className={cn(
+        "fixed top-14 left-0 h-[calc(100vh-3.5rem)] w-64 bg-card border-r border-border z-40 flex flex-col transition-transform duration-200 ease-in-out",
+        open ? "translate-x-0" : "-translate-x-full"
+      )}>
+        {/* User info in drawer */}
+        {user && (
+          <div className="px-4 py-4 border-b border-border">
+            <div className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", roleColors[user.role] ?? "text-primary")}>
+              {user.role}
+            </div>
+            <div className="text-sm text-muted-foreground">{user.name}</div>
+          </div>
+        )}
+
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
             return (
-              <Link key={item.href} href={item.href} className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors",
-                isActive 
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground" 
-                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-              )}>
-                <item.icon size={18} />
-                {item.label}
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <item.icon size={17} />
+                <span className="flex-1">{item.label}</span>
+                {isActive && <ChevronRight size={14} className="opacity-60" />}
               </Link>
             );
           })}
         </nav>
-      </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Mobile Header */}
-        <header className="md:hidden h-14 border-b border-border flex items-center px-4 justify-between bg-sidebar">
-          <div className="flex items-center gap-2">
-            <Shield size={18} className="text-primary" />
-            <span className="font-bold tracking-tight uppercase">Access Control</span>
-          </div>
-        </header>
-
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
-          <div className="max-w-6xl mx-auto">
-            {children}
-          </div>
+        <div className="p-3 border-t border-border">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            onClick={handleLogout}
+          >
+            <LogOut size={16} className="mr-2" />
+            Sign Out
+          </Button>
         </div>
-      </main>
 
-      {/* Mobile Nav */}
-      <nav className="md:hidden h-16 border-t border-border bg-sidebar flex items-center justify-around px-2 pb-safe">
-        {navItems.map((item) => {
-          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-          return (
-            <Link key={item.href} href={item.href} className={cn(
-              "flex flex-col items-center justify-center w-16 h-full gap-1",
-              isActive ? "text-primary" : "text-muted-foreground"
-            )}>
-              <item.icon size={20} />
-              <span className="text-[10px] font-medium">{item.label.split(' ')[0]}</span>
-            </Link>
-          );
-        })}
-      </nav>
+        <div className="px-4 pb-4 pt-1">
+          <p className="text-[10px] text-muted-foreground">UERSC / DRRRC &bull; Deployment Tracker</p>
+        </div>
+      </div>
+
+      {/* Page content */}
+      <main className="flex-1 p-4 sm:p-6 max-w-5xl mx-auto w-full">
+        {children}
+      </main>
     </div>
   );
 }

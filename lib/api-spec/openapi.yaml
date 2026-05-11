@@ -3,22 +3,20 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: Member QR Code API
+  description: Deployment Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
   - name: members
-    description: Member management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -26,6 +24,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Staff login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Staff logout
+      responses:
+        "204":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current logged-in staff user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /members:
     get:
@@ -44,7 +95,7 @@ paths:
     post:
       operationId: createMember
       tags: [members]
-      summary: Register a new member (auto-generates QR code)
+      summary: Register a new member
       requestBody:
         required: true
         content:
@@ -78,7 +129,7 @@ paths:
       summary: Get membership statistics
       responses:
         "200":
-          description: Membership statistics
+          description: Statistics
           content:
             application/json:
               schema:
@@ -103,7 +154,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Member"
         "404":
-          description: Member not found
+          description: Not found
           content:
             application/json:
               schema:
@@ -128,7 +179,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Member"
         "404":
-          description: Member not found
+          description: Not found
           content:
             application/json:
               schema:
@@ -147,7 +198,7 @@ paths:
         "204":
           description: Deleted
         "404":
-          description: Member not found
+          description: Not found
           content:
             application/json:
               schema:
@@ -157,23 +208,37 @@ components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
+
+    StaffUser:
+      type: object
+      required: [id, name, role]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+          description: "Commander | Operations Chief | Logistics Officer | Secretary"
+
+    LoginInput:
+      type: object
+      required: [name, pin]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        pin:
+          type: string
+          minLength: 1
 
     Member:
       type: object
-      required:
-        - id
-        - name
-        - email
-        - membershipType
-        - memberRole
-        - organization
-        - qrCode
-        - createdAt
+      required: [id, name, email, membershipType, organization, qrCode, createdAt]
       properties:
         id:
           type: integer
@@ -185,15 +250,10 @@ components:
           type: ["string", "null"]
         membershipType:
           type: string
-        memberRole:
-          type: string
-          description: Role within the organization (Commander, Operations Chief, Logistics Officer, Secretary)
         organization:
           type: string
-          description: Organization affiliation (UERSC, DRRRC, BOTH)
         qrCode:
           type: string
-          description: Unique QR code identifier for this member
         notes:
           type: ["string", "null"]
         createdAt:
@@ -202,12 +262,7 @@ components:
 
     MemberInput:
       type: object
-      required:
-        - name
-        - email
-        - membershipType
-        - memberRole
-        - organization
+      required: [name, email, membershipType, organization]
       properties:
         name:
           type: string
@@ -220,9 +275,6 @@ components:
         membershipType:
           type: string
           enum: [basic, premium, vip]
-        memberRole:
-          type: string
-          enum: [Commander, "Operations Chief", "Logistics Officer", Secretary]
         organization:
           type: string
           enum: [UERSC, DRRRC, BOTH]
@@ -231,12 +283,7 @@ components:
 
     MemberStats:
       type: object
-      required:
-        - total
-        - basic
-        - premium
-        - vip
-        - recentJoins
+      required: [total, basic, premium, vip, recentJoins]
       properties:
         total:
           type: integer
@@ -248,12 +295,10 @@ components:
           type: integer
         recentJoins:
           type: integer
-          description: Members who joined in the last 30 days
 
     ErrorResponse:
       type: object
-      required:
-        - error
+      required: [error]
       properties:
         error:
           type: string

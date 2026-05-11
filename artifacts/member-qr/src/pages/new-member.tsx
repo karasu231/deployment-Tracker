@@ -20,7 +20,6 @@ const formSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().optional(),
   membershipType: z.enum(["basic", "premium", "vip"]),
-  memberRole: z.enum(["Commander", "Operations Chief", "Logistics Officer", "Secretary"]),
   organization: z.enum(["UERSC", "DRRRC", "BOTH"]),
   notes: z.string().optional(),
 });
@@ -40,7 +39,6 @@ export default function NewMember() {
       email: "",
       phone: "",
       membershipType: "basic",
-      memberRole: "Secretary",
       organization: "UERSC",
       notes: "",
     },
@@ -56,8 +54,8 @@ export default function NewMember() {
           queryClient.invalidateQueries({ queryKey: getGetMemberStatsQueryKey() });
           setRegisteredMember({ id: member.id, qrCode: member.qrCode, name: member.name });
         },
-        onError: (err) => {
-          toast({ title: "Registration Failed", description: (err as any).error?.error || "An error occurred", variant: "destructive" });
+        onError: (err: any) => {
+          toast({ title: "Registration Failed", description: err?.error?.error || "An error occurred", variant: "destructive" });
         }
       }
     );
@@ -65,7 +63,7 @@ export default function NewMember() {
 
   if (registeredMember) {
     return (
-      <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 px-2">
+      <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="text-center space-y-2">
           <div className="mx-auto w-16 h-16 bg-primary/20 text-primary rounded-full flex items-center justify-center mb-4">
             <CheckCircle2 size={32} />
@@ -78,10 +76,10 @@ export default function NewMember() {
           <div className="bg-primary/5 p-6 sm:p-8 flex flex-col items-center justify-center">
             <QRCodeDisplay value={registeredMember.qrCode} size={260} />
             <p className="mt-6 text-sm text-center text-muted-foreground max-w-md">
-              Have the member save this QR code to their device. It will be required for entry scanning.
+              Have the member save this QR code. It will be required for entry scanning.
             </p>
           </div>
-          <div className="p-4 sm:p-6 bg-card border-t border-border flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+          <div className="p-4 sm:p-6 bg-card border-t border-border flex flex-col sm:flex-row gap-3 justify-between">
             <Button variant="ghost" className="w-full sm:w-auto" onClick={() => { setRegisteredMember(null); form.reset(); }}>
               Register Another
             </Button>
@@ -97,7 +95,7 @@ export default function NewMember() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 px-2">
+    <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Link href="/members">
           <Button variant="outline" size="icon" className="h-8 w-8 shrink-0">
@@ -106,14 +104,14 @@ export default function NewMember() {
         </Link>
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">New Registration</h1>
-          <p className="text-muted-foreground text-sm">Create a new membership record and generate access credentials.</p>
+          <p className="text-muted-foreground text-sm">Create a new membership record and generate a QR credential.</p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Member Details</CardTitle>
-          <CardDescription>Enter the member's information and assign their role and organization.</CardDescription>
+          <CardDescription>Enter the member's information and assign their organization.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -185,53 +183,28 @@ export default function NewMember() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <FormField
-                  control={form.control}
-                  name="memberRole"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Role / Position</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-member-role">
-                            <SelectValue placeholder="Select role" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="Commander">Commander</SelectItem>
-                          <SelectItem value="Operations Chief">Operations Chief</SelectItem>
-                          <SelectItem value="Logistics Officer">Logistics Officer</SelectItem>
-                          <SelectItem value="Secretary">Secretary</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="organization"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Organization</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-organization">
-                            <SelectValue placeholder="Select organization" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="UERSC">UERSC</SelectItem>
-                          <SelectItem value="DRRRC">DRRRC</SelectItem>
-                          <SelectItem value="BOTH">BOTH</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="organization"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Organization</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-organization">
+                          <SelectValue placeholder="Select organization" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="UERSC">UERSC</SelectItem>
+                        <SelectItem value="DRRRC">DRRRC</SelectItem>
+                        <SelectItem value="BOTH">BOTH</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}

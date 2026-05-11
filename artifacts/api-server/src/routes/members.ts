@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
-import QRCode from "qrcode";
 import { db, membersTable } from "@workspace/db";
 import {
   CreateMemberBody,
@@ -15,7 +14,7 @@ function generateMemberQrPayload(id: number, email: string): string {
   return `MEMBER:${id}:${email}`;
 }
 
-router.get("/members/stats", async (req, res): Promise<void> => {
+router.get("/members/stats", async (_req, res): Promise<void> => {
   const rows = await db.select().from(membersTable);
   const now = new Date();
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -49,7 +48,7 @@ router.get("/members/scan/:qrCode", async (req, res): Promise<void> => {
   res.json(member);
 });
 
-router.get("/members", async (req, res): Promise<void> => {
+router.get("/members", async (_req, res): Promise<void> => {
   const members = await db
     .select()
     .from(membersTable)
@@ -82,7 +81,6 @@ router.post("/members", async (req, res): Promise<void> => {
       email: parsed.data.email,
       phone: parsed.data.phone ?? null,
       membershipType: parsed.data.membershipType,
-      memberRole: parsed.data.memberRole,
       organization: parsed.data.organization,
       notes: parsed.data.notes ?? null,
       qrCode: tempQr,
