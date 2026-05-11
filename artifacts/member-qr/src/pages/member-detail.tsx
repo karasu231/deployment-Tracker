@@ -3,21 +3,13 @@ import { useGetMember, useDeleteMember, getGetMemberQueryKey, getListMembersQuer
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronLeft, Mail, Phone, Calendar, User, Trash2, ShieldAlert, Building2 } from "lucide-react";
 import { QRCodeDisplay } from "@/components/qr-code-display";
 import { format } from "date-fns";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 
@@ -74,23 +66,20 @@ export default function MemberDetail() {
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
-      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Link href="/members">
-            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0">
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
+            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0"><ChevronLeft className="h-4 w-4" /></Button>
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{member.name}</h1>
-              <Badge variant={member.membershipType === 'vip' ? 'default' : member.membershipType === 'premium' ? 'secondary' : 'outline'} className="uppercase">
-                {member.membershipType}
-              </Badge>
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${orgColors[member.organization] ?? orgColors["UERSC"]}`}>
+                <Building2 size={11} />{member.organization}
+              </span>
             </div>
             <p className="text-muted-foreground text-sm font-mono mt-0.5">
-              ID: {member.id} &bull; {format(new Date(member.createdAt), 'MMM d, yyyy')}
+              ID: {member.id} &bull; {format(new Date(member.createdAt), "MMM d, yyyy")}
             </p>
           </div>
         </div>
@@ -98,12 +87,12 @@ export default function MemberDetail() {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="sm" className="w-full sm:w-auto">
-              <Trash2 className="mr-2 h-4 w-4" />Revoke Access
+              <Trash2 className="mr-2 h-4 w-4" />Remove Member
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Revoke Membership?</AlertDialogTitle>
+              <AlertDialogTitle>Remove Member?</AlertDialogTitle>
               <AlertDialogDescription>
                 This permanently deletes {member.name}'s record and invalidates their QR code.
               </AlertDialogDescription>
@@ -111,18 +100,11 @@ export default function MemberDetail() {
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                Revoke Access
+                Remove
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
-
-      {/* Org badge */}
-      <div>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${orgColors[member.organization] || orgColors["UERSC"]}`}>
-          <Building2 size={12} />{member.organization}
-        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -145,7 +127,7 @@ export default function MemberDetail() {
                 <Phone className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
                   <div className="text-sm font-medium">Phone</div>
-                  <div className="text-muted-foreground">{member.phone || 'Not provided'}</div>
+                  <div className="text-muted-foreground">{member.phone ?? "Not provided"}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -159,7 +141,7 @@ export default function MemberDetail() {
                 <Calendar className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
                   <div className="text-sm font-medium">Registered</div>
-                  <div className="text-muted-foreground">{format(new Date(member.createdAt), 'PPpp')}</div>
+                  <div className="text-muted-foreground">{format(new Date(member.createdAt), "PPpp")}</div>
                 </div>
               </div>
             </CardContent>

@@ -3,9 +3,8 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
-import type { MemberInputMembershipType } from "./memberInputMembershipType";
 import type { MemberInputOrganization } from "./memberInputOrganization";
 
 export interface MemberInput {
@@ -13,7 +12,6 @@ export interface MemberInput {
   name: string;
   email: string;
   phone?: string;
-  membershipType: MemberInputMembershipType;
   organization: MemberInputOrganization;
   notes?: string;
 }

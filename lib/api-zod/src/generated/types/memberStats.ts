@@ -3,13 +3,13 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export interface MemberStats {
   total: number;
-  basic: number;
-  premium: number;
-  vip: number;
   recentJoins: number;
+  uersc: number;
+  drrrc: number;
+  both: number;
 }

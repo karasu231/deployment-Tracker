@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export interface Member {
@@ -12,7 +12,6 @@ export interface Member {
   email: string;
   /** @nullable */
   phone?: string | null;
-  membershipType: string;
   organization: string;
   qrCode: string;
   /** @nullable */

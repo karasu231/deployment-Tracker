@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Users, UserPlus, QrCode, LayoutDashboard, Shield, Menu, X, LogOut, ChevronRight } from "lucide-react";
+import {
+  Users, UserPlus, QrCode, LayoutDashboard, Shield,
+  Menu, X, LogOut, ChevronRight, CalendarDays, Upload,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -23,8 +26,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/members", label: "Members Directory", icon: Users },
     { href: "/members/new", label: "Register Member", icon: UserPlus },
+    { href: "/members/import", label: "Import Members", icon: Upload },
+    { href: "/events", label: "Events & Duty Roster", icon: CalendarDays },
     { href: "/scan", label: "Scan QR", icon: QrCode },
   ];
+
+  const isActive = (href: string) =>
+    href === "/"
+      ? location === "/"
+      : location === href || location.startsWith(href + "/");
 
   const handleLogout = async () => {
     await logout();
@@ -39,7 +49,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           onClick={() => setOpen(v => !v)}
           className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           aria-label="Toggle menu"
-          data-testid="button-hamburger"
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -54,16 +63,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {user && (
           <div className="flex items-center gap-2">
             <div className="text-right hidden sm:block">
-              <div className={cn("text-xs font-semibold", roleColors[user.role] ?? "text-primary")}>
-                {user.role}
-              </div>
+              <div className={cn("text-xs font-semibold", roleColors[user.role] ?? "text-primary")}>{user.role}</div>
               <div className="text-[10px] text-muted-foreground">{user.name}</div>
             </div>
             <button
               onClick={handleLogout}
               className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               aria-label="Sign out"
-              data-testid="button-logout"
             >
               <LogOut size={16} />
             </button>
@@ -71,12 +77,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {/* Drawer overlay */}
+      {/* Overlay */}
       {open && (
-        <div
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm"
-          onClick={() => setOpen(false)}
-        />
+        <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
       )}
 
       {/* Slide-in drawer */}
@@ -84,7 +87,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         "fixed top-14 left-0 h-[calc(100vh-3.5rem)] w-64 bg-card border-r border-border z-40 flex flex-col transition-transform duration-200 ease-in-out",
         open ? "translate-x-0" : "-translate-x-full"
       )}>
-        {/* User info in drawer */}
         {user && (
           <div className="px-4 py-4 border-b border-border">
             <div className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", roleColors[user.role] ?? "text-primary")}>
@@ -94,9 +96,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
           {navItems.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+            const active = isActive(item.href);
             return (
               <Link
                 key={item.href}
@@ -104,14 +106,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => setOpen(false)}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                  isActive
+                  active
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 <item.icon size={17} />
                 <span className="flex-1">{item.label}</span>
-                {isActive && <ChevronRight size={14} className="opacity-60" />}
+                {active && <ChevronRight size={14} className="opacity-60" />}
               </Link>
             );
           })}
@@ -124,8 +126,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             onClick={handleLogout}
           >
-            <LogOut size={16} className="mr-2" />
-            Sign Out
+            <LogOut size={16} className="mr-2" />Sign Out
           </Button>
         </div>
 
@@ -134,7 +135,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Page content */}
       <main className="flex-1 p-4 sm:p-6 max-w-5xl mx-auto w-full">
         {children}
       </main>

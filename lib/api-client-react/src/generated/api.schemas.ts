@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 export interface HealthStatus {
   status: string;
@@ -12,7 +12,6 @@ export interface HealthStatus {
 export interface StaffUser {
   id: number;
   name: string;
-  /** Commander | Operations Chief | Logistics Officer | Secretary */
   role: string;
 }
 
@@ -29,22 +28,12 @@ export interface Member {
   email: string;
   /** @nullable */
   phone?: string | null;
-  membershipType: string;
   organization: string;
   qrCode: string;
   /** @nullable */
   notes?: string | null;
   createdAt: string;
 }
-
-export type MemberInputMembershipType =
-  (typeof MemberInputMembershipType)[keyof typeof MemberInputMembershipType];
-
-export const MemberInputMembershipType = {
-  basic: "basic",
-  premium: "premium",
-  vip: "vip",
-} as const;
 
 export type MemberInputOrganization =
   (typeof MemberInputOrganization)[keyof typeof MemberInputOrganization];
@@ -60,19 +49,109 @@ export interface MemberInput {
   name: string;
   email: string;
   phone?: string;
-  membershipType: MemberInputMembershipType;
   organization: MemberInputOrganization;
   notes?: string;
 }
 
 export interface MemberStats {
   total: number;
-  basic: number;
-  premium: number;
-  vip: number;
   recentJoins: number;
+  uersc: number;
+  drrrc: number;
+  both: number;
+}
+
+export interface ImportResult {
+  created: number;
+  skipped: number;
+  errors: string[];
+  members?: Member[];
+}
+
+export interface Event {
+  id: number;
+  name: string;
+  venue: string;
+  eventDate: string;
+  createdAt: string;
+}
+
+export interface EventInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 1 */
+  venue: string;
+  eventDate: string;
+}
+
+export interface DutyAssignmentDetail {
+  id: number;
+  eventId: number;
+  memberId: number;
+  memberName: string;
+  memberEmail: string;
+  memberOrganization?: string;
+  designation: string;
+  startTime: string;
+  endTime: string;
+  createdAt: string;
+}
+
+export interface DutyInput {
+  memberId: number;
+  /** @minLength 1 */
+  designation: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface SwapDutyInput {
+  newMemberId: number;
+}
+
+export interface AttendanceRecordDetail {
+  id: number;
+  dutyAssignmentId: number;
+  memberId: number;
+  memberName: string;
+  memberEmail: string;
+  memberOrganization?: string;
+  designation: string;
+  startTime: string;
+  endTime: string;
+  scannedAt: string;
+}
+
+export interface AttendanceScanInput {
+  qrCode: string;
+  eventId: number;
+}
+
+export interface ScanResult {
+  member: Member;
+  accessGranted: boolean;
+  alreadyLogged: boolean;
+  duty?: DutyAssignmentDetail;
+  attendance?: AttendanceRecordDetail;
+  message?: string;
 }
 
 export interface ErrorResponse {
   error: string;
 }
+
+export type ImportMembersBody = {
+  file: Blob;
+};
+
+export type ListAttendanceParams = {
+  format?: ListAttendanceFormat;
+};
+
+export type ListAttendanceFormat =
+  (typeof ListAttendanceFormat)[keyof typeof ListAttendanceFormat];
+
+export const ListAttendanceFormat = {
+  json: "json",
+  csv: "csv",
+} as const;

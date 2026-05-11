@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,23 +9,22 @@ import { useAuth } from "@/hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import Members from "@/pages/members";
 import NewMember from "@/pages/new-member";
+import ImportMembers from "@/pages/import-members";
 import MemberDetail from "@/pages/member-detail";
 import Scan from "@/pages/scan";
+import Events from "@/pages/events";
+import EventDetail from "@/pages/event-detail";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      retry: false,
-      refetchOnWindowFocus: false,
-    },
+    queries: { retry: false, refetchOnWindowFocus: false },
   },
 });
 
 function ProtectedRouter() {
   const { user, isLoading } = useAuth();
-  const [location, setLocation] = useLocation();
 
   if (isLoading) {
     return (
@@ -35,17 +34,18 @@ function ProtectedRouter() {
     );
   }
 
-  if (!user) {
-    return <Login />;
-  }
+  if (!user) return <Login />;
 
   return (
     <Layout>
       <Switch>
         <Route path="/" component={Dashboard} />
-        <Route path="/members" component={Members} />
         <Route path="/members/new" component={NewMember} />
+        <Route path="/members/import" component={ImportMembers} />
         <Route path="/members/:id" component={MemberDetail} />
+        <Route path="/members" component={Members} />
+        <Route path="/events/:id" component={EventDetail} />
+        <Route path="/events" component={Events} />
         <Route path="/scan" component={Scan} />
         <Route component={NotFound} />
       </Switch>

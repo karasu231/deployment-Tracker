@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import * as zod from "zod";
 
@@ -26,9 +26,7 @@ export const LoginBody = zod.object({
 export const LoginResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
-  role: zod
-    .string()
-    .describe("Commander | Operations Chief | Logistics Officer | Secretary"),
+  role: zod.string(),
 });
 
 /**
@@ -37,9 +35,7 @@ export const LoginResponse = zod.object({
 export const GetMeResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
-  role: zod
-    .string()
-    .describe("Commander | Operations Chief | Logistics Officer | Secretary"),
+  role: zod.string(),
 });
 
 /**
@@ -50,7 +46,6 @@ export const ListMembersResponseItem = zod.object({
   name: zod.string(),
   email: zod.string(),
   phone: zod.string().nullish(),
-  membershipType: zod.string(),
   organization: zod.string(),
   qrCode: zod.string(),
   notes: zod.string().nullish(),
@@ -66,9 +61,35 @@ export const CreateMemberBody = zod.object({
   name: zod.string().min(1),
   email: zod.string().email(),
   phone: zod.string().optional(),
-  membershipType: zod.enum(["basic", "premium", "vip"]),
   organization: zod.enum(["UERSC", "DRRRC", "BOTH"]),
   notes: zod.string().optional(),
+});
+
+/**
+ * @summary Bulk import members from CSV or Excel file
+ */
+export const ImportMembersBody = zod.object({
+  file: zod.any(),
+});
+
+export const ImportMembersResponse = zod.object({
+  created: zod.number(),
+  skipped: zod.number(),
+  errors: zod.array(zod.string()),
+  members: zod
+    .array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        email: zod.string(),
+        phone: zod.string().nullish(),
+        organization: zod.string(),
+        qrCode: zod.string(),
+        notes: zod.string().nullish(),
+        createdAt: zod.coerce.date(),
+      }),
+    )
+    .optional(),
 });
 
 /**
@@ -76,14 +97,14 @@ export const CreateMemberBody = zod.object({
  */
 export const GetMemberStatsResponse = zod.object({
   total: zod.number(),
-  basic: zod.number(),
-  premium: zod.number(),
-  vip: zod.number(),
   recentJoins: zod.number(),
+  uersc: zod.number(),
+  drrrc: zod.number(),
+  both: zod.number(),
 });
 
 /**
- * @summary Look up a member by QR code
+ * @summary Look up a member by QR code (no side effects)
  */
 export const ScanMemberParams = zod.object({
   qrCode: zod.coerce.string(),
@@ -94,7 +115,6 @@ export const ScanMemberResponse = zod.object({
   name: zod.string(),
   email: zod.string(),
   phone: zod.string().nullish(),
-  membershipType: zod.string(),
   organization: zod.string(),
   qrCode: zod.string(),
   notes: zod.string().nullish(),
@@ -113,7 +133,6 @@ export const GetMemberResponse = zod.object({
   name: zod.string(),
   email: zod.string(),
   phone: zod.string().nullish(),
-  membershipType: zod.string(),
   organization: zod.string(),
   qrCode: zod.string(),
   notes: zod.string().nullish(),
@@ -125,4 +144,195 @@ export const GetMemberResponse = zod.object({
  */
 export const DeleteMemberParams = zod.object({
   id: zod.coerce.number(),
+});
+
+/**
+ * @summary List all events
+ */
+export const ListEventsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  venue: zod.string(),
+  eventDate: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListEventsResponse = zod.array(ListEventsResponseItem);
+
+/**
+ * @summary Create a new event
+ */
+
+export const CreateEventBody = zod.object({
+  name: zod.string().min(1),
+  venue: zod.string().min(1),
+  eventDate: zod.string(),
+});
+
+/**
+ * @summary Get an event by ID
+ */
+export const GetEventParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetEventResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  venue: zod.string(),
+  eventDate: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete an event
+ */
+export const DeleteEventParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List duty assignments for an event
+ */
+export const ListDutiesParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListDutiesResponseItem = zod.object({
+  id: zod.number(),
+  eventId: zod.number(),
+  memberId: zod.number(),
+  memberName: zod.string(),
+  memberEmail: zod.string(),
+  memberOrganization: zod.string().optional(),
+  designation: zod.string(),
+  startTime: zod.string(),
+  endTime: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListDutiesResponse = zod.array(ListDutiesResponseItem);
+
+/**
+ * @summary Assign a member to duty at an event
+ */
+export const CreateDutyParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CreateDutyBody = zod.object({
+  memberId: zod.number(),
+  designation: zod.string().min(1),
+  startTime: zod.string(),
+  endTime: zod.string(),
+});
+
+/**
+ * @summary Remove a duty assignment
+ */
+export const DeleteDutyParams = zod.object({
+  id: zod.coerce.number(),
+  dutyId: zod.coerce.number(),
+});
+
+/**
+ * @summary Swap a duty assignment to a different member
+ */
+export const SwapDutyParams = zod.object({
+  id: zod.coerce.number(),
+  dutyId: zod.coerce.number(),
+});
+
+export const SwapDutyBody = zod.object({
+  newMemberId: zod.number(),
+});
+
+export const SwapDutyResponse = zod.object({
+  id: zod.number(),
+  eventId: zod.number(),
+  memberId: zod.number(),
+  memberName: zod.string(),
+  memberEmail: zod.string(),
+  memberOrganization: zod.string().optional(),
+  designation: zod.string(),
+  startTime: zod.string(),
+  endTime: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary List attendance records for an event
+ */
+export const ListAttendanceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const listAttendanceQueryFormatDefault = `json`;
+
+export const ListAttendanceQueryParams = zod.object({
+  format: zod.enum(["json", "csv"]).default(listAttendanceQueryFormatDefault),
+});
+
+export const ListAttendanceResponseItem = zod.object({
+  id: zod.number(),
+  dutyAssignmentId: zod.number(),
+  memberId: zod.number(),
+  memberName: zod.string(),
+  memberEmail: zod.string(),
+  memberOrganization: zod.string().optional(),
+  designation: zod.string(),
+  startTime: zod.string(),
+  endTime: zod.string(),
+  scannedAt: zod.coerce.date(),
+});
+export const ListAttendanceResponse = zod.array(ListAttendanceResponseItem);
+
+/**
+ * @summary Scan QR — checks active duty for the event, logs attendance
+ */
+export const AttendanceScanBody = zod.object({
+  qrCode: zod.string(),
+  eventId: zod.number(),
+});
+
+export const AttendanceScanResponse = zod.object({
+  member: zod.object({
+    id: zod.number(),
+    name: zod.string(),
+    email: zod.string(),
+    phone: zod.string().nullish(),
+    organization: zod.string(),
+    qrCode: zod.string(),
+    notes: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+  }),
+  accessGranted: zod.boolean(),
+  alreadyLogged: zod.boolean(),
+  duty: zod
+    .object({
+      id: zod.number(),
+      eventId: zod.number(),
+      memberId: zod.number(),
+      memberName: zod.string(),
+      memberEmail: zod.string(),
+      memberOrganization: zod.string().optional(),
+      designation: zod.string(),
+      startTime: zod.string(),
+      endTime: zod.string(),
+      createdAt: zod.coerce.date(),
+    })
+    .optional(),
+  attendance: zod
+    .object({
+      id: zod.number(),
+      dutyAssignmentId: zod.number(),
+      memberId: zod.number(),
+      memberName: zod.string(),
+      memberEmail: zod.string(),
+      memberOrganization: zod.string().optional(),
+      designation: zod.string(),
+      startTime: zod.string(),
+      endTime: zod.string(),
+      scannedAt: zod.coerce.date(),
+    })
+    .optional(),
+  message: zod.string().optional(),
 });

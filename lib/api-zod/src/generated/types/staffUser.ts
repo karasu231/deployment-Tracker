@@ -3,12 +3,11 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export interface StaffUser {
   id: number;
   name: string;
-  /** Commander | Operations Chief | Logistics Officer | Secretary */
   role: string;
 }

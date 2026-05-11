@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Deployment Tracker API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
@@ -17,13 +17,24 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AttendanceRecordDetail,
+  AttendanceScanInput,
+  DutyAssignmentDetail,
+  DutyInput,
   ErrorResponse,
+  Event,
+  EventInput,
   HealthStatus,
+  ImportMembersBody,
+  ImportResult,
+  ListAttendanceParams,
   LoginInput,
   Member,
   MemberInput,
   MemberStats,
+  ScanResult,
   StaffUser,
+  SwapDutyInput,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -498,6 +509,94 @@ export const useCreateMember = <
 };
 
 /**
+ * @summary Bulk import members from CSV or Excel file
+ */
+export const getImportMembersUrl = () => {
+  return `/api/members/import`;
+};
+
+export const importMembers = async (
+  importMembersBody: ImportMembersBody,
+  options?: RequestInit,
+): Promise<ImportResult> => {
+  const formData = new FormData();
+  formData.append(`file`, importMembersBody.file);
+
+  return customFetch<ImportResult>(getImportMembersUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getImportMembersMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importMembers>>,
+    TError,
+    { data: BodyType<ImportMembersBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importMembers>>,
+  TError,
+  { data: BodyType<ImportMembersBody> },
+  TContext
+> => {
+  const mutationKey = ["importMembers"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importMembers>>,
+    { data: BodyType<ImportMembersBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importMembers(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportMembersMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importMembers>>
+>;
+export type ImportMembersMutationBody = BodyType<ImportMembersBody>;
+export type ImportMembersMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Bulk import members from CSV or Excel file
+ */
+export const useImportMembers = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importMembers>>,
+    TError,
+    { data: BodyType<ImportMembersBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importMembers>>,
+  TError,
+  { data: BodyType<ImportMembersBody> },
+  TContext
+> => {
+  return useMutation(getImportMembersMutationOptions(options));
+};
+
+/**
  * @summary Get membership statistics
  */
 export const getGetMemberStatsUrl = () => {
@@ -573,7 +672,7 @@ export function useGetMemberStats<
 }
 
 /**
- * @summary Look up a member by QR code
+ * @summary Look up a member by QR code (no side effects)
  */
 export const getScanMemberUrl = (qrCode: string) => {
   return `/api/members/scan/${qrCode}`;
@@ -633,7 +732,7 @@ export type ScanMemberQueryResult = NonNullable<
 export type ScanMemberQueryError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Look up a member by QR code
+ * @summary Look up a member by QR code (no side effects)
  */
 
 export function useScanMember<
@@ -826,4 +925,877 @@ export const useDeleteMember = <
   TContext
 > => {
   return useMutation(getDeleteMemberMutationOptions(options));
+};
+
+/**
+ * @summary List all events
+ */
+export const getListEventsUrl = () => {
+  return `/api/events`;
+};
+
+export const listEvents = async (options?: RequestInit): Promise<Event[]> => {
+  return customFetch<Event[]>(getListEventsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListEventsQueryKey = () => {
+  return [`/api/events`] as const;
+};
+
+export const getListEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEvents>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listEvents>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEventsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEvents>>> = ({
+    signal,
+  }) => listEvents({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEvents>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEvents>>
+>;
+export type ListEventsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all events
+ */
+
+export function useListEvents<
+  TData = Awaited<ReturnType<typeof listEvents>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listEvents>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListEventsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new event
+ */
+export const getCreateEventUrl = () => {
+  return `/api/events`;
+};
+
+export const createEvent = async (
+  eventInput: EventInput,
+  options?: RequestInit,
+): Promise<Event> => {
+  return customFetch<Event>(getCreateEventUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(eventInput),
+  });
+};
+
+export const getCreateEventMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEvent>>,
+    TError,
+    { data: BodyType<EventInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEvent>>,
+  TError,
+  { data: BodyType<EventInput> },
+  TContext
+> => {
+  const mutationKey = ["createEvent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEvent>>,
+    { data: BodyType<EventInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createEvent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEventMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createEvent>>
+>;
+export type CreateEventMutationBody = BodyType<EventInput>;
+export type CreateEventMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a new event
+ */
+export const useCreateEvent = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEvent>>,
+    TError,
+    { data: BodyType<EventInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createEvent>>,
+  TError,
+  { data: BodyType<EventInput> },
+  TContext
+> => {
+  return useMutation(getCreateEventMutationOptions(options));
+};
+
+/**
+ * @summary Get an event by ID
+ */
+export const getGetEventUrl = (id: number) => {
+  return `/api/events/${id}`;
+};
+
+export const getEvent = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Event> => {
+  return customFetch<Event>(getGetEventUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetEventQueryKey = (id: number) => {
+  return [`/api/events/${id}`] as const;
+};
+
+export const getGetEventQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEvent>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getEvent>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEventQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEvent>>> = ({
+    signal,
+  }) => getEvent(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEvent>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetEventQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEvent>>
+>;
+export type GetEventQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get an event by ID
+ */
+
+export function useGetEvent<
+  TData = Awaited<ReturnType<typeof getEvent>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getEvent>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetEventQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete an event
+ */
+export const getDeleteEventUrl = (id: number) => {
+  return `/api/events/${id}`;
+};
+
+export const deleteEvent = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteEventUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteEventMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEvent>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteEvent>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteEvent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteEvent>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteEvent(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteEventMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteEvent>>
+>;
+
+export type DeleteEventMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete an event
+ */
+export const useDeleteEvent = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEvent>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteEvent>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteEventMutationOptions(options));
+};
+
+/**
+ * @summary List duty assignments for an event
+ */
+export const getListDutiesUrl = (id: number) => {
+  return `/api/events/${id}/duties`;
+};
+
+export const listDuties = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DutyAssignmentDetail[]> => {
+  return customFetch<DutyAssignmentDetail[]>(getListDutiesUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDutiesQueryKey = (id: number) => {
+  return [`/api/events/${id}/duties`] as const;
+};
+
+export const getListDutiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDuties>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDuties>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDutiesQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDuties>>> = ({
+    signal,
+  }) => listDuties(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDuties>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDutiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDuties>>
+>;
+export type ListDutiesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List duty assignments for an event
+ */
+
+export function useListDuties<
+  TData = Awaited<ReturnType<typeof listDuties>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDuties>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDutiesQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Assign a member to duty at an event
+ */
+export const getCreateDutyUrl = (id: number) => {
+  return `/api/events/${id}/duties`;
+};
+
+export const createDuty = async (
+  id: number,
+  dutyInput: DutyInput,
+  options?: RequestInit,
+): Promise<DutyAssignmentDetail> => {
+  return customFetch<DutyAssignmentDetail>(getCreateDutyUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dutyInput),
+  });
+};
+
+export const getCreateDutyMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDuty>>,
+    TError,
+    { id: number; data: BodyType<DutyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDuty>>,
+  TError,
+  { id: number; data: BodyType<DutyInput> },
+  TContext
+> => {
+  const mutationKey = ["createDuty"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDuty>>,
+    { id: number; data: BodyType<DutyInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createDuty(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDutyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDuty>>
+>;
+export type CreateDutyMutationBody = BodyType<DutyInput>;
+export type CreateDutyMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Assign a member to duty at an event
+ */
+export const useCreateDuty = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDuty>>,
+    TError,
+    { id: number; data: BodyType<DutyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDuty>>,
+  TError,
+  { id: number; data: BodyType<DutyInput> },
+  TContext
+> => {
+  return useMutation(getCreateDutyMutationOptions(options));
+};
+
+/**
+ * @summary Remove a duty assignment
+ */
+export const getDeleteDutyUrl = (id: number, dutyId: number) => {
+  return `/api/events/${id}/duties/${dutyId}`;
+};
+
+export const deleteDuty = async (
+  id: number,
+  dutyId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteDutyUrl(id, dutyId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDutyMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDuty>>,
+    TError,
+    { id: number; dutyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDuty>>,
+  TError,
+  { id: number; dutyId: number },
+  TContext
+> => {
+  const mutationKey = ["deleteDuty"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDuty>>,
+    { id: number; dutyId: number }
+  > = (props) => {
+    const { id, dutyId } = props ?? {};
+
+    return deleteDuty(id, dutyId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDutyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDuty>>
+>;
+
+export type DeleteDutyMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Remove a duty assignment
+ */
+export const useDeleteDuty = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDuty>>,
+    TError,
+    { id: number; dutyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDuty>>,
+  TError,
+  { id: number; dutyId: number },
+  TContext
+> => {
+  return useMutation(getDeleteDutyMutationOptions(options));
+};
+
+/**
+ * @summary Swap a duty assignment to a different member
+ */
+export const getSwapDutyUrl = (id: number, dutyId: number) => {
+  return `/api/events/${id}/duties/${dutyId}/swap`;
+};
+
+export const swapDuty = async (
+  id: number,
+  dutyId: number,
+  swapDutyInput: SwapDutyInput,
+  options?: RequestInit,
+): Promise<DutyAssignmentDetail> => {
+  return customFetch<DutyAssignmentDetail>(getSwapDutyUrl(id, dutyId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(swapDutyInput),
+  });
+};
+
+export const getSwapDutyMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof swapDuty>>,
+    TError,
+    { id: number; dutyId: number; data: BodyType<SwapDutyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof swapDuty>>,
+  TError,
+  { id: number; dutyId: number; data: BodyType<SwapDutyInput> },
+  TContext
+> => {
+  const mutationKey = ["swapDuty"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof swapDuty>>,
+    { id: number; dutyId: number; data: BodyType<SwapDutyInput> }
+  > = (props) => {
+    const { id, dutyId, data } = props ?? {};
+
+    return swapDuty(id, dutyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SwapDutyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof swapDuty>>
+>;
+export type SwapDutyMutationBody = BodyType<SwapDutyInput>;
+export type SwapDutyMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Swap a duty assignment to a different member
+ */
+export const useSwapDuty = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof swapDuty>>,
+    TError,
+    { id: number; dutyId: number; data: BodyType<SwapDutyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof swapDuty>>,
+  TError,
+  { id: number; dutyId: number; data: BodyType<SwapDutyInput> },
+  TContext
+> => {
+  return useMutation(getSwapDutyMutationOptions(options));
+};
+
+/**
+ * @summary List attendance records for an event
+ */
+export const getListAttendanceUrl = (
+  id: number,
+  params?: ListAttendanceParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/events/${id}/attendance?${stringifiedParams}`
+    : `/api/events/${id}/attendance`;
+};
+
+export const listAttendance = async (
+  id: number,
+  params?: ListAttendanceParams,
+  options?: RequestInit,
+): Promise<AttendanceRecordDetail[] | string> => {
+  return customFetch<AttendanceRecordDetail[] | string>(
+    getListAttendanceUrl(id, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAttendanceQueryKey = (
+  id: number,
+  params?: ListAttendanceParams,
+) => {
+  return [`/api/events/${id}/attendance`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAttendanceQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAttendance>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  params?: ListAttendanceParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAttendance>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAttendanceQueryKey(id, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAttendance>>> = ({
+    signal,
+  }) => listAttendance(id, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAttendance>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAttendanceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAttendance>>
+>;
+export type ListAttendanceQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List attendance records for an event
+ */
+
+export function useListAttendance<
+  TData = Awaited<ReturnType<typeof listAttendance>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  params?: ListAttendanceParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAttendance>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAttendanceQueryOptions(id, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Scan QR — checks active duty for the event, logs attendance
+ */
+export const getAttendanceScanUrl = () => {
+  return `/api/attendance/scan`;
+};
+
+export const attendanceScan = async (
+  attendanceScanInput: AttendanceScanInput,
+  options?: RequestInit,
+): Promise<ScanResult> => {
+  return customFetch<ScanResult>(getAttendanceScanUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(attendanceScanInput),
+  });
+};
+
+export const getAttendanceScanMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof attendanceScan>>,
+    TError,
+    { data: BodyType<AttendanceScanInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof attendanceScan>>,
+  TError,
+  { data: BodyType<AttendanceScanInput> },
+  TContext
+> => {
+  const mutationKey = ["attendanceScan"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof attendanceScan>>,
+    { data: BodyType<AttendanceScanInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return attendanceScan(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AttendanceScanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof attendanceScan>>
+>;
+export type AttendanceScanMutationBody = BodyType<AttendanceScanInput>;
+export type AttendanceScanMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Scan QR — checks active duty for the event, logs attendance
+ */
+export const useAttendanceScan = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof attendanceScan>>,
+    TError,
+    { data: BodyType<AttendanceScanInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof attendanceScan>>,
+  TError,
+  { data: BodyType<AttendanceScanInput> },
+  TContext
+> => {
+  return useMutation(getAttendanceScanMutationOptions(options));
 };
