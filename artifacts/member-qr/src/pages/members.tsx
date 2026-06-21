@@ -4,21 +4,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Trash2, SlidersHorizontal, UserPlus, Building2, Upload } from "lucide-react";
+import { Search, Trash2, SlidersHorizontal, UserPlus, Upload } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OrgBadge } from "@/components/org-badge";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
-
-const orgColors: Record<string, string> = {
-  UERSC: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  DRRRC: "bg-orange-500/15 text-orange-400 border-orange-500/30",
-  BOTH: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-};
 
 export default function Members() {
   const { data: members, isLoading } = useListMembers();
@@ -41,8 +36,8 @@ export default function Members() {
 
   const filteredMembers = members?.filter(m => {
     const q = search.toLowerCase();
-    const matchSearch = m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || (m.phone?.includes(search) ?? false);
-    const matchOrg = orgFilter === "all" || m.organization === orgFilter;
+    const matchSearch = m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || (m.phone?.includes(search) ?? false) || (m.unit?.toLowerCase().includes(q) ?? false);
+    const matchOrg = orgFilter === "all" || m.organization === orgFilter || (orgFilter !== "all" && m.organization === "BOTH");
     return matchSearch && matchOrg;
   }) ?? [];
 
@@ -87,7 +82,7 @@ export default function Members() {
       <Card className="p-3 sm:p-4 flex flex-col gap-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search by name, email, or phone…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          <Input placeholder="Search by name, email, phone, or unit…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -112,11 +107,9 @@ export default function Members() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-semibold">{m.name}</div>
-                <div className="text-xs text-muted-foreground">ID: {m.id}</div>
+                {m.unit && <div className="text-xs text-muted-foreground mt-0.5">{m.unit}</div>}
               </div>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${orgColors[m.organization] ?? orgColors["UERSC"]}`}>
-                <Building2 size={10} />{m.organization}
-              </span>
+              <OrgBadge organization={m.organization} />
             </div>
             <div className="text-sm text-muted-foreground truncate">{m.email}</div>
             <div className="flex gap-2 pt-1">
@@ -139,6 +132,7 @@ export default function Members() {
               <tr>
                 <th className="px-4 py-3 font-medium">Member</th>
                 <th className="px-4 py-3 font-medium">Organization</th>
+                <th className="px-4 py-3 font-medium">Unit</th>
                 <th className="px-4 py-3 font-medium">Contact</th>
                 <th className="px-4 py-3 font-medium">Joined</th>
                 <th className="px-4 py-3 font-medium text-right">Actions</th>
@@ -146,7 +140,7 @@ export default function Members() {
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Loading directory…</td></tr>
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Loading directory…</td></tr>
               ) : filteredMembers.length > 0 ? filteredMembers.map(m => (
                 <tr key={m.id} className="hover:bg-muted/20 transition-colors">
                   <td className="px-4 py-3">
@@ -154,10 +148,9 @@ export default function Members() {
                     <div className="text-xs text-muted-foreground">ID: {m.id}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${orgColors[m.organization] ?? orgColors["UERSC"]}`}>
-                      <Building2 size={9} />{m.organization}
-                    </span>
+                    <OrgBadge organization={m.organization} />
                   </td>
+                  <td className="px-4 py-3 text-muted-foreground text-sm">{m.unit ?? "—"}</td>
                   <td className="px-4 py-3">
                     <div className="max-w-[180px] truncate">{m.email}</div>
                     {m.phone && <div className="text-muted-foreground text-xs">{m.phone}</div>}
@@ -171,7 +164,7 @@ export default function Members() {
                   </td>
                 </tr>
               )) : (
-                <tr><td colSpan={5} className="px-4 py-12 text-center text-muted-foreground">No members found.</td></tr>
+                <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">No members found.</td></tr>
               )}
             </tbody>
           </table>

@@ -13,5 +13,5 @@ export interface MemberInput {
   email: string;
   phone?: string;
   organization: MemberInputOrganization;
-  notes?: string;
+  unit?: string;
 }

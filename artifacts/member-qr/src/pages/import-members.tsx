@@ -61,7 +61,7 @@ export default function ImportMembers() {
   };
 
   const downloadTemplate = () => {
-    const csv = "name,email,phone,organization,notes\nJuan Dela Cruz,juan@example.com,09123456789,UERSC,Founding member\nMaria Santos,maria@example.com,,DRRRC,";
+    const csv = "name,email,phone,organization,unit\nJuan Dela Cruz,juan@example.com,09123456789,UERSC,Search & Rescue\nMaria Santos,maria@example.com,,DRRRC,Medical\nPedro Garcia,pedro@example.com,,BOTH,Logistics";
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -89,7 +89,9 @@ export default function ImportMembers() {
       <Card className="p-4 flex items-center justify-between gap-3 bg-muted/30">
         <div>
           <p className="text-sm font-medium">Need a template?</p>
-          <p className="text-xs text-muted-foreground">Required columns: <code className="bg-muted px-1 rounded">name</code>, <code className="bg-muted px-1 rounded">email</code> — Optional: <code className="bg-muted px-1 rounded">phone</code>, <code className="bg-muted px-1 rounded">organization</code>, <code className="bg-muted px-1 rounded">notes</code></p>
+          <p className="text-xs text-muted-foreground">
+            Required: <code className="bg-muted px-1 rounded">name</code>, <code className="bg-muted px-1 rounded">email</code> — Optional: <code className="bg-muted px-1 rounded">phone</code>, <code className="bg-muted px-1 rounded">organization</code>, <code className="bg-muted px-1 rounded">unit</code>
+          </p>
         </div>
         <Button variant="outline" size="sm" onClick={downloadTemplate} className="shrink-0">
           <Download className="mr-2 h-4 w-4" />Template

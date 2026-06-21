@@ -18,40 +18,48 @@ const ScanInputSchema = z.object({
   eventId: z.number().int().positive(),
 });
 
-function timeToMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
-}
-
-function currentTimeHHMM(): string {
-  const now = new Date();
-  const h = String(now.getHours()).padStart(2, "0");
-  const m = String(now.getMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
 async function buildAttendanceDetail(
   record: typeof attendanceRecordsTable.$inferSelect
 ) {
-  const [duty] = await db
-    .select()
-    .from(dutyAssignmentsTable)
-    .where(eq(dutyAssignmentsTable.id, record.dutyAssignmentId));
   const [member] = await db
     .select()
     .from(membersTable)
     .where(eq(membersTable.id, record.memberId));
 
+  if (record.dutyAssignmentId) {
+    const [duty] = await db
+      .select()
+      .from(dutyAssignmentsTable)
+      .where(eq(dutyAssignmentsTable.id, record.dutyAssignmentId));
+
+    return {
+      id: record.id,
+      dutyAssignmentId: record.dutyAssignmentId,
+      memberId: record.memberId,
+      memberName: member?.name ?? "Unknown",
+      memberEmail: member?.email ?? "",
+      memberOrganization: member?.organization ?? "",
+      memberUnit: member?.unit ?? "",
+      designation: duty?.designation ?? null,
+      startTime: duty?.startTime ?? null,
+      endTime: duty?.endTime ?? null,
+      isWalkIn: false,
+      scannedAt: record.scannedAt,
+    };
+  }
+
   return {
     id: record.id,
-    dutyAssignmentId: record.dutyAssignmentId,
+    dutyAssignmentId: null,
     memberId: record.memberId,
     memberName: member?.name ?? "Unknown",
     memberEmail: member?.email ?? "",
     memberOrganization: member?.organization ?? "",
-    designation: duty?.designation ?? "",
-    startTime: duty?.startTime ?? "",
-    endTime: duty?.endTime ?? "",
+    memberUnit: member?.unit ?? "",
+    designation: null,
+    startTime: null,
+    endTime: null,
+    isWalkIn: true,
     scannedAt: record.scannedAt,
   };
 }
@@ -65,50 +73,13 @@ router.get("/events/:id/attendance", async (req, res): Promise<void> => {
 
   const format = String(req.query["format"] ?? "json");
 
-  // Get all duty assignments for this event
-  const duties = await db
-    .select()
-    .from(dutyAssignmentsTable)
-    .where(eq(dutyAssignmentsTable.eventId, params.data.id));
-
-  if (duties.length === 0) {
-    if (format === "csv") {
-      res.setHeader("Content-Type", "text/csv");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="attendance-event-${params.data.id}.csv"`
-      );
-      res.send("ID,Member Name,Email,Organization,Designation,Start Time,End Time,Scanned At\n");
-    } else {
-      res.json([]);
-    }
-    return;
-  }
-
-  const dutyIds = duties.map((d) => d.id);
-  const records = await db
+  const allRecords = await db
     .select()
     .from(attendanceRecordsTable)
-    .where(
-      dutyIds.length === 1
-        ? eq(attendanceRecordsTable.dutyAssignmentId, dutyIds[0]!)
-        : eq(attendanceRecordsTable.dutyAssignmentId, dutyIds[0]!) // we'll fix with IN below
-    );
-
-  // Fetch all records for the event duties using raw query
-  const allRecords: (typeof attendanceRecordsTable.$inferSelect)[] = [];
-  for (const dutyId of dutyIds) {
-    const recs = await db
-      .select()
-      .from(attendanceRecordsTable)
-      .where(eq(attendanceRecordsTable.dutyAssignmentId, dutyId));
-    allRecords.push(...recs);
-  }
+    .where(eq(attendanceRecordsTable.eventId, params.data.id))
+    .orderBy(attendanceRecordsTable.scannedAt);
 
   const details = await Promise.all(allRecords.map(buildAttendanceDetail));
-  details.sort(
-    (a, b) => new Date(a.scannedAt).getTime() - new Date(b.scannedAt).getTime()
-  );
 
   if (format === "csv") {
     const [event] = await db
@@ -128,16 +99,17 @@ router.get("/events/:id/attendance", async (req, res): Promise<void> => {
         `"${d.memberName}"`,
         `"${d.memberEmail}"`,
         `"${d.memberOrganization}"`,
-        `"${d.designation}"`,
-        d.startTime,
-        d.endTime,
+        `"${d.memberUnit ?? ""}"`,
+        `"${d.designation ?? "Walk-in"}"`,
+        d.startTime ?? "",
+        d.endTime ?? "",
         new Date(d.scannedAt).toISOString(),
       ].join(",")
     );
 
     res.send(
       [
-        "ID,Member Name,Email,Organization,Designation,Start Time,End Time,Scanned At",
+        "ID,Member Name,Email,Organization,Unit,Designation,Start Time,End Time,Scanned At",
         ...rows,
       ].join("\n")
     );
@@ -154,7 +126,7 @@ router.post("/attendance/scan", async (req, res): Promise<void> => {
     return;
   }
 
-  // Find the member by QR code
+  // Find member by QR code
   const [member] = await db
     .select()
     .from(membersTable)
@@ -165,7 +137,18 @@ router.post("/attendance/scan", async (req, res): Promise<void> => {
     return;
   }
 
-  // Find duty assignment for this member in this event
+  // Check for existing attendance record for this member+event
+  const [existingRecord] = await db
+    .select()
+    .from(attendanceRecordsTable)
+    .where(
+      and(
+        eq(attendanceRecordsTable.memberId, member.id),
+        eq(attendanceRecordsTable.eventId, parsed.data.eventId)
+      )
+    );
+
+  // Find duty assignment (optional)
   const [duty] = await db
     .select()
     .from(dutyAssignmentsTable)
@@ -176,55 +159,22 @@ router.post("/attendance/scan", async (req, res): Promise<void> => {
       )
     );
 
-  if (!duty) {
-    res.json({
-      member,
-      accessGranted: false,
-      alreadyLogged: false,
-      duty: null,
-      attendance: null,
-      message: "No duty assignment found for this member in this event.",
-    });
-    return;
-  }
+  const dutyDetail = duty
+    ? {
+        id: duty.id,
+        eventId: duty.eventId,
+        memberId: duty.memberId,
+        memberName: member.name,
+        memberEmail: member.email,
+        memberOrganization: member.organization,
+        designation: duty.designation,
+        startTime: duty.startTime,
+        endTime: duty.endTime,
+        createdAt: duty.createdAt,
+      }
+    : null;
 
-  // Check time window
-  const now = currentTimeHHMM();
-  const nowMin = timeToMinutes(now);
-  const startMin = timeToMinutes(duty.startTime);
-  const endMin = timeToMinutes(duty.endTime);
-  const inWindow = nowMin >= startMin && nowMin <= endMin;
-
-  const dutyDetail = {
-    id: duty.id,
-    eventId: duty.eventId,
-    memberId: duty.memberId,
-    memberName: member.name,
-    memberEmail: member.email,
-    memberOrganization: member.organization,
-    designation: duty.designation,
-    startTime: duty.startTime,
-    endTime: duty.endTime,
-    createdAt: duty.createdAt,
-  };
-
-  if (!inWindow) {
-    res.json({
-      member,
-      accessGranted: false,
-      alreadyLogged: false,
-      duty: dutyDetail,
-      attendance: null,
-      message: `Outside duty window (${duty.startTime} – ${duty.endTime}). Current time: ${now}.`,
-    });
-    return;
-  }
-
-  // Check if already logged
-  const [existingRecord] = await db
-    .select()
-    .from(attendanceRecordsTable)
-    .where(eq(attendanceRecordsTable.dutyAssignmentId, duty.id));
+  const isWalkIn = !duty;
 
   if (existingRecord) {
     const detail = await buildAttendanceDetail(existingRecord);
@@ -232,28 +182,38 @@ router.post("/attendance/scan", async (req, res): Promise<void> => {
       member,
       accessGranted: true,
       alreadyLogged: true,
+      isWalkIn,
       duty: dutyDetail,
       attendance: detail,
-      message: "Attendance already recorded for this duty.",
+      message: "Attendance already recorded.",
     });
     return;
   }
 
-  // Create attendance record
+  // Log attendance — works for all members regardless of duty assignment
   const [record] = await db
     .insert(attendanceRecordsTable)
-    .values({ dutyAssignmentId: duty.id, memberId: member.id })
+    .values({
+      dutyAssignmentId: duty?.id ?? null,
+      memberId: member.id,
+      eventId: parsed.data.eventId,
+    })
     .returning();
 
   const detail = await buildAttendanceDetail(record);
+
+  const msg = duty
+    ? `Attendance logged for ${member.name} — ${duty.designation} (${duty.startTime}–${duty.endTime}).`
+    : `Walk-in attendance logged for ${member.name}.`;
 
   res.json({
     member,
     accessGranted: true,
     alreadyLogged: false,
+    isWalkIn,
     duty: dutyDetail,
     attendance: detail,
-    message: `Attendance logged for ${member.name} at ${duty.designation}.`,
+    message: msg,
   });
 });
 

@@ -59,7 +59,7 @@ router.post("/members/import", upload.single("file"), async (req, res): Promise<
     const organization = String(row["organization"] ?? row["Organization"] ?? "UERSC")
       .trim()
       .toUpperCase();
-    const notes = String(row["notes"] ?? row["Notes"] ?? "").trim() || null;
+    const unit = String(row["unit"] ?? row["Unit"] ?? "").trim() || null;
 
     if (!name || !email) {
       errors.push(`Row ${i + 2}: missing name or email`);
@@ -89,7 +89,7 @@ router.post("/members/import", upload.single("file"), async (req, res): Promise<
       const tempQr = `TEMP:${Date.now()}:${email}`;
       const [member] = await db
         .insert(membersTable)
-        .values({ name, email, phone, organization: validOrg, notes, qrCode: tempQr })
+        .values({ name, email, phone, organization: validOrg, unit, qrCode: tempQr })
         .returning();
 
       const finalQr = generateMemberQrPayload(member.id, member.email);
@@ -161,7 +161,7 @@ router.post("/members", async (req, res): Promise<void> => {
       email: parsed.data.email,
       phone: parsed.data.phone ?? null,
       organization: parsed.data.organization,
-      notes: parsed.data.notes ?? null,
+      unit: parsed.data.unit ?? null,
       qrCode: tempQr,
     })
     .returning();
@@ -194,6 +194,29 @@ router.get("/members/:id", async (req, res): Promise<void> => {
   }
 
   res.json(member);
+});
+
+router.patch("/members/:id/unit", async (req, res): Promise<void> => {
+  const params = GetMemberParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const unit = req.body?.unit ?? null;
+
+  const [updated] = await db
+    .update(membersTable)
+    .set({ unit: unit ? String(unit).trim() || null : null })
+    .where(eq(membersTable.id, params.data.id))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: "Member not found" });
+    return;
+  }
+
+  res.json(updated);
 });
 
 router.delete("/members/:id", async (req, res): Promise<void> => {

@@ -13,6 +13,7 @@ export interface ScanResult {
   member: Member;
   accessGranted: boolean;
   alreadyLogged: boolean;
+  isWalkIn?: boolean;
   duty?: DutyAssignmentDetail;
   attendance?: AttendanceRecordDetail;
   message?: string;

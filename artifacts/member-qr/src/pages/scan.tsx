@@ -6,29 +6,24 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ScanLine, CheckCircle2, XCircle, RefreshCw, User,
-  ShieldAlert, Building2, Clock, CalendarDays, AlertCircle,
+  Clock, CalendarDays, AlertCircle, Footprints,
 } from "lucide-react";
 import { format } from "date-fns";
+import { OrgBadge } from "@/components/org-badge";
 
 interface ScanResult {
-  member: { id: number; name: string; email: string; phone?: string | null; organization: string; createdAt: string };
+  member: { id: number; name: string; email: string; phone?: string | null; organization: string; unit?: string | null; createdAt: string };
   accessGranted: boolean;
   alreadyLogged: boolean;
+  isWalkIn: boolean;
   duty: { memberName: string; designation: string; startTime: string; endTime: string } | null;
   attendance: { scannedAt: string } | null;
   message: string;
 }
 
-const orgColors: Record<string, string> = {
-  UERSC: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  DRRRC: "bg-orange-500/20 text-orange-300 border-orange-500/40",
-  BOTH: "bg-purple-500/20 text-purple-300 border-purple-500/40",
-};
-
 export default function Scan() {
   const { data: events } = useListEvents();
   const [eventId, setEventId] = useState<number | null>(null);
-  const [scannerReady, setScannerReady] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -93,7 +88,7 @@ export default function Scan() {
     <div className="max-w-xl mx-auto space-y-5">
       <div className="text-center space-y-1 mb-4">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Access Scanner</h1>
-        <p className="text-muted-foreground text-sm">Select an event and scan a member QR code to log attendance.</p>
+        <p className="text-muted-foreground text-sm">Select an event and scan any member QR code to log attendance.</p>
       </div>
 
       {/* Event selector */}
@@ -175,6 +170,11 @@ export default function Scan() {
             </div>
             <h2 className="text-2xl font-bold tracking-tight mb-1">ACCESS GRANTED</h2>
             {result.alreadyLogged && <p className="text-sm opacity-90">Already logged in</p>}
+            {result.isWalkIn && !result.alreadyLogged && (
+              <p className="text-sm opacity-90 flex items-center justify-center gap-1.5">
+                <Footprints size={14} />Walk-in
+              </p>
+            )}
           </div>
           <CardContent className="p-5 space-y-4">
             <div className="flex items-center gap-4 pb-4 border-b border-border">
@@ -187,10 +187,11 @@ export default function Scan() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${orgColors[result.member.organization] ?? orgColors["UERSC"]}`}>
-                <Building2 size={11} />{result.member.organization}
-              </span>
+            <div className="flex flex-wrap gap-2 items-center">
+              <OrgBadge organization={result.member.organization} size="sm" />
+              {result.member.unit && (
+                <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{result.member.unit}</span>
+              )}
             </div>
 
             {result.duty && (
@@ -203,9 +204,15 @@ export default function Scan() {
               </div>
             )}
 
+            {result.isWalkIn && !result.duty && (
+              <div className="bg-muted/40 rounded-lg p-3 flex items-center gap-2 text-sm text-muted-foreground">
+                <Footprints size={14} />Walk-in — no duty assignment for this event
+              </div>
+            )}
+
             {result.attendance && (
               <div className="text-xs text-muted-foreground">
-                Attendance logged: {format(new Date(result.attendance.scannedAt), "h:mm a")}
+                Logged at: {format(new Date(result.attendance.scannedAt), "h:mm a")}
               </div>
             )}
 
@@ -216,7 +223,7 @@ export default function Scan() {
         </Card>
       )}
 
-      {/* ACCESS DENIED */}
+      {/* NOT FOUND / ERROR */}
       {result && !result.accessGranted && (
         <Card className="border-2 border-destructive overflow-hidden animate-in zoom-in-95 duration-300">
           <div className="bg-destructive p-5 text-destructive-foreground text-center">
@@ -233,10 +240,7 @@ export default function Scan() {
                 <div className="text-xs text-muted-foreground">{result.member.email}</div>
               </div>
             </div>
-            <div className="flex items-start gap-2 text-sm">
-              <ShieldAlert className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-              <p className="text-muted-foreground">{result.message}</p>
-            </div>
+            <p className="text-sm text-muted-foreground">{result.message}</p>
             <Button size="lg" className="w-full" onClick={reset}>
               <RefreshCw className="mr-2 h-5 w-5" />Scan Another
             </Button>

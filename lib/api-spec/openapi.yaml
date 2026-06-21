@@ -108,23 +108,30 @@ paths:
               $ref: "#/components/schemas/MemberInput"
       responses:
         "201":
-          description: Member created with QR code
+          description: Member created
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Member"
-        "400":
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Email already exists
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /members/stats:
+    get:
+      operationId: getMemberStats
+      tags: [members]
+      summary: Get member statistics
+      responses:
+        "200":
+          description: Member stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberStats"
 
   /members/import:
     post:
@@ -136,44 +143,20 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: object
-              required: [file]
-              properties:
-                file:
-                  type: string
-                  format: binary
+              $ref: "#/components/schemas/ImportMembersBody"
       responses:
         "200":
-          description: Import results
+          description: Import result
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ImportResult"
-        "400":
-          description: Invalid file
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /members/stats:
-    get:
-      operationId: getMemberStats
-      tags: [members]
-      summary: Get membership statistics
-      responses:
-        "200":
-          description: Statistics
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MemberStats"
 
   /members/scan/{qrCode}:
     get:
       operationId: scanMember
       tags: [members]
-      summary: Look up a member by QR code (no side effects)
+      summary: Look up member by QR code
       parameters:
         - name: qrCode
           in: path
@@ -188,7 +171,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Member"
         "404":
-          description: Not found
+          description: Member not found
           content:
             application/json:
               schema:
@@ -269,12 +252,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Event"
-        "400":
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /events/{id}:
     get:
@@ -313,12 +290,6 @@ paths:
       responses:
         "204":
           description: Deleted
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /events/{id}/duties:
     get:
@@ -333,7 +304,7 @@ paths:
             type: integer
       responses:
         "200":
-          description: List of duty assignments
+          description: Duty assignments
           content:
             application/json:
               schema:
@@ -343,7 +314,7 @@ paths:
     post:
       operationId: createDuty
       tags: [duties]
-      summary: Assign a member to duty at an event
+      summary: Assign a member to a duty
       parameters:
         - name: id
           in: path
@@ -363,18 +334,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DutyAssignmentDetail"
-        "400":
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: Event or member not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /events/{id}/duties/{dutyId}:
     delete:
@@ -395,18 +354,12 @@ paths:
       responses:
         "204":
           description: Deleted
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /events/{id}/duties/{dutyId}/swap:
     put:
       operationId: swapDuty
       tags: [duties]
-      summary: Swap a duty assignment to a different member
+      summary: Swap member in a duty slot
       parameters:
         - name: id
           in: path
@@ -431,12 +384,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DutyAssignmentDetail"
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
 
   /events/{id}/attendance:
     get:
@@ -451,7 +398,6 @@ paths:
             type: integer
         - name: format
           in: query
-          required: false
           schema:
             type: string
             enum: [json, csv]
@@ -473,7 +419,7 @@ paths:
     post:
       operationId: attendanceScan
       tags: [attendance]
-      summary: Scan QR — checks active duty for the event, logs attendance
+      summary: Scan QR — logs attendance for any valid member; notes duty assignment if present
       requestBody:
         required: true
         content:
@@ -539,10 +485,10 @@ components:
           type: ["string", "null"]
         organization:
           type: string
+        unit:
+          type: ["string", "null"]
         qrCode:
           type: string
-        notes:
-          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time
@@ -562,7 +508,7 @@ components:
         organization:
           type: string
           enum: [UERSC, DRRRC, BOTH]
-        notes:
+        unit:
           type: string
 
     MemberStats:
@@ -579,6 +525,14 @@ components:
           type: integer
         both:
           type: integer
+
+    ImportMembersBody:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
 
     ImportResult:
       type: object
@@ -675,12 +629,12 @@ components:
 
     AttendanceRecordDetail:
       type: object
-      required: [id, dutyAssignmentId, memberId, memberName, memberEmail, designation, startTime, endTime, scannedAt]
+      required: [id, memberId, memberName, memberEmail, scannedAt]
       properties:
         id:
           type: integer
         dutyAssignmentId:
-          type: integer
+          type: ["integer", "null"]
         memberId:
           type: integer
         memberName:
@@ -689,12 +643,16 @@ components:
           type: string
         memberOrganization:
           type: string
+        memberUnit:
+          type: string
         designation:
-          type: string
+          type: ["string", "null"]
         startTime:
-          type: string
+          type: ["string", "null"]
         endTime:
-          type: string
+          type: ["string", "null"]
+        isWalkIn:
+          type: boolean
         scannedAt:
           type: string
           format: date-time
@@ -717,6 +675,8 @@ components:
         accessGranted:
           type: boolean
         alreadyLogged:
+          type: boolean
+        isWalkIn:
           type: boolean
         duty:
           $ref: "#/components/schemas/DutyAssignmentDetail"

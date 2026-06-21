@@ -14,25 +14,26 @@ import { useToast } from "@/hooks/use-toast";
 import { QRCodeDisplay } from "@/components/qr-code-display";
 import { Link } from "wouter";
 import { CheckCircle2, ChevronLeft, ArrowRight } from "lucide-react";
+import { OrgBadge } from "@/components/org-badge";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().optional(),
   organization: z.enum(["UERSC", "DRRRC", "BOTH"]),
-  notes: z.string().optional(),
+  unit: z.string().optional(),
 });
 type FormValues = z.infer<typeof formSchema>;
 
 export default function NewMember() {
-  const [registeredMember, setRegisteredMember] = useState<{ id: number; qrCode: string; name: string } | null>(null);
+  const [registeredMember, setRegisteredMember] = useState<{ id: number; qrCode: string; name: string; organization: string } | null>(null);
   const createMember = useCreateMember();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: "", email: "", phone: "", organization: "UERSC", notes: "" },
+    defaultValues: { name: "", email: "", phone: "", organization: "UERSC", unit: "" },
   });
 
   const onSubmit = (data: FormValues) => {
@@ -43,7 +44,7 @@ export default function NewMember() {
           toast({ title: "Registration Successful", description: `${member.name} has been registered.` });
           queryClient.invalidateQueries({ queryKey: getListMembersQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetMemberStatsQueryKey() });
-          setRegisteredMember({ id: member.id, qrCode: member.qrCode, name: member.name });
+          setRegisteredMember({ id: member.id, qrCode: member.qrCode, name: member.name, organization: member.organization });
         },
         onError: (err: any) => {
           toast({ title: "Registration Failed", description: err?.response?.data?.error ?? "An error occurred", variant: "destructive" });
@@ -60,7 +61,10 @@ export default function NewMember() {
             <CheckCircle2 size={32} />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Registration Complete</h1>
-          <p className="text-muted-foreground">QR credential generated for {registeredMember.name}</p>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <p className="text-muted-foreground">QR credential generated for {registeredMember.name}</p>
+            <OrgBadge organization={registeredMember.organization} size="sm" />
+          </div>
         </div>
 
         <Card className="overflow-hidden border-primary/20 shadow-lg shadow-primary/5">
@@ -138,7 +142,7 @@ export default function NewMember() {
                       <SelectContent>
                         <SelectItem value="UERSC">UERSC</SelectItem>
                         <SelectItem value="DRRRC">DRRRC</SelectItem>
-                        <SelectItem value="BOTH">BOTH</SelectItem>
+                        <SelectItem value="BOTH">BOTH (UERSC + DRRRC)</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -146,11 +150,11 @@ export default function NewMember() {
                 )} />
               </div>
 
-              <FormField control={form.control} name="notes" render={({ field }) => (
+              <FormField control={form.control} name="unit" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Internal Notes (Optional)</FormLabel>
+                  <FormLabel>Unit (Optional)</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Any special requirements or notes for staff…" className="resize-none" {...field} />
+                    <Input placeholder="e.g. Search & Rescue, Medical, Logistics…" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

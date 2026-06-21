@@ -1,23 +1,20 @@
+import { useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
 import { useGetMember, useDeleteMember, getGetMemberQueryKey, getListMembersQueryKey, getGetMemberStatsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronLeft, Mail, Phone, Calendar, User, Trash2, ShieldAlert, Building2 } from "lucide-react";
+import { ChevronLeft, Mail, Phone, Calendar, User, Trash2, ShieldAlert, Pencil, Check, X } from "lucide-react";
 import { QRCodeDisplay } from "@/components/qr-code-display";
+import { OrgBadge } from "@/components/org-badge";
 import { format } from "date-fns";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-
-const orgColors: Record<string, string> = {
-  UERSC: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  DRRRC: "bg-orange-500/15 text-orange-400 border-orange-500/30",
-  BOTH: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-};
 
 export default function MemberDetail() {
   const params = useParams();
@@ -31,6 +28,38 @@ export default function MemberDetail() {
   });
 
   const deleteMember = useDeleteMember();
+
+  // Inline edit state for Unit
+  const [editingUnit, setEditingUnit] = useState(false);
+  const [unitValue, setUnitValue] = useState("");
+  const [unitSaving, setUnitSaving] = useState(false);
+
+  const startEditUnit = () => {
+    setUnitValue(member?.unit ?? "");
+    setEditingUnit(true);
+  };
+
+  const saveUnit = async () => {
+    if (!member) return;
+    setUnitSaving(true);
+    try {
+      const res = await fetch(`/api/members/${member.id}/unit`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ unit: unitValue.trim() || null }),
+      });
+      if (!res.ok) throw new Error("Failed to update unit");
+      toast({ title: "Unit updated" });
+      queryClient.invalidateQueries({ queryKey: getGetMemberQueryKey(id) });
+      queryClient.invalidateQueries({ queryKey: getListMembersQueryKey() });
+    } catch {
+      toast({ title: "Failed to update unit", variant: "destructive" });
+    } finally {
+      setUnitSaving(false);
+      setEditingUnit(false);
+    }
+  };
 
   const handleDelete = () => {
     deleteMember.mutate({ id }, {
@@ -74,9 +103,7 @@ export default function MemberDetail() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{member.name}</h1>
-              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${orgColors[member.organization] ?? orgColors["UERSC"]}`}>
-                <Building2 size={11} />{member.organization}
-              </span>
+              <OrgBadge organization={member.organization} size="sm" />
             </div>
             <p className="text-muted-foreground text-sm font-mono mt-0.5">
               ID: {member.id} &bull; {format(new Date(member.createdAt), "MMM d, yyyy")}
@@ -131,13 +158,6 @@ export default function MemberDetail() {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Building2 className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
-                <div>
-                  <div className="text-sm font-medium">Organization</div>
-                  <div className="text-muted-foreground">{member.organization}</div>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
                 <Calendar className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
                   <div className="text-sm font-medium">Registered</div>
@@ -147,14 +167,41 @@ export default function MemberDetail() {
             </CardContent>
           </Card>
 
-          {member.notes && (
-            <Card>
-              <CardHeader><CardTitle className="text-sm">Staff Notes</CardTitle></CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground whitespace-pre-wrap">{member.notes}</p>
-              </CardContent>
-            </Card>
-          )}
+          {/* Unit — editable */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center justify-between">
+                <span>Unit</span>
+                {!editingUnit && (
+                  <Button variant="ghost" size="sm" onClick={startEditUnit} className="h-7 gap-1 text-muted-foreground hover:text-foreground">
+                    <Pencil className="h-3.5 w-3.5" />Edit
+                  </Button>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {editingUnit ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={unitValue}
+                    onChange={e => setUnitValue(e.target.value)}
+                    placeholder="e.g. Search & Rescue, Medical…"
+                    className="flex-1"
+                    autoFocus
+                    onKeyDown={e => { if (e.key === "Enter") saveUnit(); if (e.key === "Escape") setEditingUnit(false); }}
+                  />
+                  <Button size="icon" className="h-9 w-9 shrink-0" onClick={saveUnit} disabled={unitSaving}>
+                    <Check className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={() => setEditingUnit(false)}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">{member.unit ?? "—"}</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         <div>

@@ -15,6 +15,7 @@ import {
   getListDutiesQueryKey,
   getListAttendanceQueryKey,
   type AttendanceRecordDetail,
+  type DutyAssignmentDetail,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import {
   ChevronLeft, UserPlus, Trash2, ArrowLeftRight, Download,
-  ClipboardList, Users, CalendarDays, MapPin, Clock
+  ClipboardList, Users, CalendarDays, MapPin, Clock, Footprints, AlertTriangle,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -36,6 +37,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OrgBadge } from "@/components/org-badge";
 
 const dutySchema = z.object({
   memberId: z.coerce.number().int().positive("Select a member"),
@@ -127,6 +129,10 @@ export default function EventDetail() {
     window.open(`/api/events/${id}/attendance?format=csv`, "_blank");
   };
 
+  // Compute absent assigned members (duty assigned but no attendance scan)
+  const scannedMemberIds = new Set(attendance.map(a => a.memberId));
+  const absentDuties = (duties ?? []).filter(d => !scannedMemberIds.has(d.memberId));
+
   if (eventLoading) {
     return <div className="flex items-center justify-center py-20"><div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" /></div>;
   }
@@ -167,7 +173,7 @@ export default function EventDetail() {
             <Users className="h-4 w-4 mr-1.5" />Duty Roster ({duties?.length ?? 0})
           </TabsTrigger>
           <TabsTrigger value="attendance" className="flex-1 sm:flex-none">
-            <ClipboardList className="h-4 w-4 mr-1.5" />Attendance ({attendance?.length ?? 0})
+            <ClipboardList className="h-4 w-4 mr-1.5" />Attendance ({attendance.length})
           </TabsTrigger>
         </TabsList>
 
@@ -188,7 +194,11 @@ export default function EventDetail() {
                         <Select onValueChange={field.onChange} value={String(field.value || "")}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
                           <SelectContent>
-                            {members?.map(m => <SelectItem key={m.id} value={String(m.id)}>{m.name} — {m.organization}</SelectItem>)}
+                            {members?.map(m => (
+                              <SelectItem key={m.id} value={String(m.id)}>
+                                {m.name}{m.unit ? ` — ${m.unit}` : ""} ({m.organization})
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -233,49 +243,59 @@ export default function EventDetail() {
             <div className="space-y-3">{[1, 2, 3].map(i => <Card key={i} className="h-20 animate-pulse" />)}</div>
           ) : duties && duties.length > 0 ? (
             <div className="space-y-2">
-              {duties.map(duty => (
-                <Card key={duty.id} className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{duty.memberName}</div>
-                      <div className="text-sm text-muted-foreground">{duty.memberOrganization}</div>
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground mt-1">
-                        <span className="font-medium text-foreground">{duty.designation}</span>
-                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{duty.startTime} – {duty.endTime}</span>
+              {duties.map(duty => {
+                const attended = scannedMemberIds.has(duty.memberId);
+                return (
+                  <Card key={duty.id} className={`p-4 ${attended ? "border-primary/30 bg-primary/5" : ""}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold">{duty.memberName}</span>
+                          {attended ? (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">Present</span>
+                          ) : (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive border border-destructive/30">Not scanned</span>
+                          )}
+                        </div>
+                        <div className="text-sm text-muted-foreground">{duty.memberOrganization}</div>
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground mt-1">
+                          <span className="font-medium text-foreground">{duty.designation}</span>
+                          <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{duty.startTime} – {duty.endTime}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                          onClick={() => { setSwapTarget({ dutyId: duty.id, memberName: duty.memberName }); swapForm.reset(); }}
+                        >
+                          <ArrowLeftRight className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove duty assignment?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This removes {duty.memberName} from their duty slot at {duty.designation}.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteDuty(duty.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Remove</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                        onClick={() => { setSwapTarget({ dutyId: duty.id, memberName: duty.memberName }); swapForm.reset(); }}
-                      >
-                        <ArrowLeftRight className="h-4 w-4" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Remove duty assignment?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This removes {duty.memberName} from their duty slot at {duty.designation}.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteDuty(duty.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Remove</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </div>
           ) : (
             <Card className="p-10 text-center">
@@ -289,22 +309,44 @@ export default function EventDetail() {
         <TabsContent value="attendance" className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {attendance?.length ?? 0} attendance record{attendance?.length !== 1 ? "s" : ""} logged
+              {attendance.length} attendance record{attendance.length !== 1 ? "s" : ""} logged
             </p>
-            <Button variant="outline" size="sm" onClick={exportCSV} disabled={!attendance?.length}>
+            <Button variant="outline" size="sm" onClick={exportCSV} disabled={!attendance.length}>
               <Download className="mr-2 h-4 w-4" />Export CSV
             </Button>
           </div>
 
-          {attendance && attendance.length > 0 ? (
+          {/* Absent assigned members */}
+          {absentDuties.length > 0 && (
+            <Card className="border-destructive/40 bg-destructive/5">
+              <CardHeader className="pb-2 pt-4 px-4">
+                <CardTitle className="text-sm flex items-center gap-2 text-destructive">
+                  <AlertTriangle className="h-4 w-4" />Absent from duty ({absentDuties.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-4 pb-4 space-y-2">
+                {absentDuties.map(d => (
+                  <div key={d.id} className="flex items-center justify-between text-sm gap-2">
+                    <div>
+                      <span className="font-medium">{d.memberName}</span>
+                      <span className="text-muted-foreground ml-2 text-xs">{d.designation} · {d.startTime}–{d.endTime}</span>
+                    </div>
+                    <OrgBadge organization={d.memberOrganization ?? "UERSC"} />
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {attendance.length > 0 ? (
             <Card className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left">
                   <thead className="bg-muted/50 text-muted-foreground border-b border-border">
                     <tr>
                       <th className="px-4 py-3 font-medium">Member</th>
+                      <th className="px-4 py-3 font-medium">Type</th>
                       <th className="px-4 py-3 font-medium">Designation</th>
-                      <th className="px-4 py-3 font-medium">Duty Window</th>
                       <th className="px-4 py-3 font-medium">Scanned At</th>
                     </tr>
                   </thead>
@@ -313,10 +355,25 @@ export default function EventDetail() {
                       <tr key={rec.id} className="hover:bg-muted/20">
                         <td className="px-4 py-3">
                           <div className="font-medium">{rec.memberName}</div>
-                          <div className="text-xs text-muted-foreground">{rec.memberEmail}</div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <OrgBadge organization={rec.memberOrganization ?? "UERSC"} />
+                            {rec.memberUnit && <span className="text-[10px] text-muted-foreground">{rec.memberUnit}</span>}
+                          </div>
                         </td>
-                        <td className="px-4 py-3">{rec.designation}</td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs">{rec.startTime} – {rec.endTime}</td>
+                        <td className="px-4 py-3">
+                          {rec.isWalkIn ? (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                              <Footprints className="h-3 w-3" />Walk-in
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs text-primary">
+                              <ClipboardList className="h-3 w-3" />Assigned
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {rec.designation ?? <span className="italic text-muted-foreground/50">—</span>}
+                        </td>
                         <td className="px-4 py-3 text-muted-foreground text-xs">
                           {format(new Date(rec.scannedAt), "MMM d, h:mm a")}
                         </td>
@@ -354,7 +411,9 @@ export default function EventDetail() {
                     <FormControl><SelectTrigger><SelectValue placeholder="Select replacement member" /></SelectTrigger></FormControl>
                     <SelectContent>
                       {members?.filter(m => m.name !== swapTarget?.memberName).map(m => (
-                        <SelectItem key={m.id} value={String(m.id)}>{m.name} — {m.organization}</SelectItem>
+                        <SelectItem key={m.id} value={String(m.id)}>
+                          {m.name}{m.unit ? ` — ${m.unit}` : ""} ({m.organization})
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

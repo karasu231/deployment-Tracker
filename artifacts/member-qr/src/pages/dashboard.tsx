@@ -1,15 +1,10 @@
 import { useGetMemberStats, useListMembers, useListEvents } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Clock, Building2, CalendarDays, ChevronRight } from "lucide-react";
+import { Users, Clock, CalendarDays, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-
-const orgColors: Record<string, string> = {
-  UERSC: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  DRRRC: "bg-orange-500/15 text-orange-400 border-orange-500/30",
-  BOTH: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-};
+import { OrgBadge } from "@/components/org-badge";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useGetMemberStats();
@@ -64,17 +59,20 @@ export default function Dashboard() {
             </CardContent>
           </Card>
           <Card className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">By Org</span>
-            </div>
-            <div className="space-y-1">
-              {(["UERSC", "DRRRC", "BOTH"] as const).map(org => (
-                <div key={org} className="flex items-center justify-between">
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${orgColors[org]}`}>{org}</span>
-                  <span className="text-sm font-bold">{(stats as any)[org.toLowerCase()] ?? 0}</span>
-                </div>
-              ))}
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">By Org</div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <OrgBadge organization="UERSC" />
+                <span className="text-sm font-bold">{stats.uersc}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <OrgBadge organization="DRRRC" />
+                <span className="text-sm font-bold">{stats.drrrc}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <OrgBadge organization="BOTH" />
+                <span className="text-sm font-bold">{stats.both}</span>
+              </div>
             </div>
           </Card>
         </div>
@@ -93,11 +91,10 @@ export default function Dashboard() {
                 <div className="p-8 text-center text-muted-foreground">Loading…</div>
               ) : recentMembers.length > 0 ? recentMembers.map(m => (
                 <div key={m.id} className="p-3 flex items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <Link href={`/members/${m.id}`} className="font-medium hover:text-primary transition-colors block truncate">{m.name}</Link>
-                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border mt-0.5 ${orgColors[m.organization] ?? orgColors["UERSC"]}`}>
-                      {m.organization}
-                    </span>
+                    {m.unit && <div className="text-xs text-muted-foreground truncate">{m.unit}</div>}
+                    <OrgBadge organization={m.organization} className="mt-0.5" />
                   </div>
                   <Link href={`/members/${m.id}`}>
                     <Button variant="ghost" size="sm" className="h-7 text-xs shrink-0">View</Button>

@@ -8,13 +8,19 @@
 
 export interface AttendanceRecordDetail {
   id: number;
-  dutyAssignmentId: number;
+  /** @nullable */
+  dutyAssignmentId?: number | null;
   memberId: number;
   memberName: string;
   memberEmail: string;
   memberOrganization?: string;
-  designation: string;
-  startTime: string;
-  endTime: string;
+  memberUnit?: string;
+  /** @nullable */
+  designation?: string | null;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  endTime?: string | null;
+  isWalkIn?: boolean;
   scannedAt: Date;
 }

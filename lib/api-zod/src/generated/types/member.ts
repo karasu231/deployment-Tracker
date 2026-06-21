@@ -13,8 +13,8 @@ export interface Member {
   /** @nullable */
   phone?: string | null;
   organization: string;
-  qrCode: string;
   /** @nullable */
-  notes?: string | null;
+  unit?: string | null;
+  qrCode: string;
   createdAt: Date;
 }

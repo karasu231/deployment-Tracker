@@ -47,8 +47,8 @@ export const ListMembersResponseItem = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   organization: zod.string(),
+  unit: zod.string().nullish(),
   qrCode: zod.string(),
-  notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });
 export const ListMembersResponse = zod.array(ListMembersResponseItem);
@@ -62,7 +62,18 @@ export const CreateMemberBody = zod.object({
   email: zod.string().email(),
   phone: zod.string().optional(),
   organization: zod.enum(["UERSC", "DRRRC", "BOTH"]),
-  notes: zod.string().optional(),
+  unit: zod.string().optional(),
+});
+
+/**
+ * @summary Get member statistics
+ */
+export const GetMemberStatsResponse = zod.object({
+  total: zod.number(),
+  recentJoins: zod.number(),
+  uersc: zod.number(),
+  drrrc: zod.number(),
+  both: zod.number(),
 });
 
 /**
@@ -84,8 +95,8 @@ export const ImportMembersResponse = zod.object({
         email: zod.string(),
         phone: zod.string().nullish(),
         organization: zod.string(),
+        unit: zod.string().nullish(),
         qrCode: zod.string(),
-        notes: zod.string().nullish(),
         createdAt: zod.coerce.date(),
       }),
     )
@@ -93,18 +104,7 @@ export const ImportMembersResponse = zod.object({
 });
 
 /**
- * @summary Get membership statistics
- */
-export const GetMemberStatsResponse = zod.object({
-  total: zod.number(),
-  recentJoins: zod.number(),
-  uersc: zod.number(),
-  drrrc: zod.number(),
-  both: zod.number(),
-});
-
-/**
- * @summary Look up a member by QR code (no side effects)
+ * @summary Look up member by QR code
  */
 export const ScanMemberParams = zod.object({
   qrCode: zod.coerce.string(),
@@ -116,8 +116,8 @@ export const ScanMemberResponse = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   organization: zod.string(),
+  unit: zod.string().nullish(),
   qrCode: zod.string(),
-  notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });
 
@@ -134,8 +134,8 @@ export const GetMemberResponse = zod.object({
   email: zod.string(),
   phone: zod.string().nullish(),
   organization: zod.string(),
+  unit: zod.string().nullish(),
   qrCode: zod.string(),
-  notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });
 
@@ -212,7 +212,7 @@ export const ListDutiesResponseItem = zod.object({
 export const ListDutiesResponse = zod.array(ListDutiesResponseItem);
 
 /**
- * @summary Assign a member to duty at an event
+ * @summary Assign a member to a duty
  */
 export const CreateDutyParams = zod.object({
   id: zod.coerce.number(),
@@ -234,7 +234,7 @@ export const DeleteDutyParams = zod.object({
 });
 
 /**
- * @summary Swap a duty assignment to a different member
+ * @summary Swap member in a duty slot
  */
 export const SwapDutyParams = zod.object({
   id: zod.coerce.number(),
@@ -273,20 +273,22 @@ export const ListAttendanceQueryParams = zod.object({
 
 export const ListAttendanceResponseItem = zod.object({
   id: zod.number(),
-  dutyAssignmentId: zod.number(),
+  dutyAssignmentId: zod.number().nullish(),
   memberId: zod.number(),
   memberName: zod.string(),
   memberEmail: zod.string(),
   memberOrganization: zod.string().optional(),
-  designation: zod.string(),
-  startTime: zod.string(),
-  endTime: zod.string(),
+  memberUnit: zod.string().optional(),
+  designation: zod.string().nullish(),
+  startTime: zod.string().nullish(),
+  endTime: zod.string().nullish(),
+  isWalkIn: zod.boolean().optional(),
   scannedAt: zod.coerce.date(),
 });
 export const ListAttendanceResponse = zod.array(ListAttendanceResponseItem);
 
 /**
- * @summary Scan QR — checks active duty for the event, logs attendance
+ * @summary Scan QR — logs attendance for any valid member; notes duty assignment if present
  */
 export const AttendanceScanBody = zod.object({
   qrCode: zod.string(),
@@ -300,12 +302,13 @@ export const AttendanceScanResponse = zod.object({
     email: zod.string(),
     phone: zod.string().nullish(),
     organization: zod.string(),
+    unit: zod.string().nullish(),
     qrCode: zod.string(),
-    notes: zod.string().nullish(),
     createdAt: zod.coerce.date(),
   }),
   accessGranted: zod.boolean(),
   alreadyLogged: zod.boolean(),
+  isWalkIn: zod.boolean().optional(),
   duty: zod
     .object({
       id: zod.number(),
@@ -323,14 +326,16 @@ export const AttendanceScanResponse = zod.object({
   attendance: zod
     .object({
       id: zod.number(),
-      dutyAssignmentId: zod.number(),
+      dutyAssignmentId: zod.number().nullish(),
       memberId: zod.number(),
       memberName: zod.string(),
       memberEmail: zod.string(),
       memberOrganization: zod.string().optional(),
-      designation: zod.string(),
-      startTime: zod.string(),
-      endTime: zod.string(),
+      memberUnit: zod.string().optional(),
+      designation: zod.string().nullish(),
+      startTime: zod.string().nullish(),
+      endTime: zod.string().nullish(),
+      isWalkIn: zod.boolean().optional(),
       scannedAt: zod.coerce.date(),
     })
     .optional(),

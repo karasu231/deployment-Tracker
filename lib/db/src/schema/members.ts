@@ -6,8 +6,8 @@ export const membersTable = pgTable("members", {
   email: text("email").notNull().unique(),
   phone: text("phone"),
   organization: text("organization").notNull().default("UERSC"),
+  unit: text("unit"),
   qrCode: text("qr_code").notNull().unique(),
-  notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

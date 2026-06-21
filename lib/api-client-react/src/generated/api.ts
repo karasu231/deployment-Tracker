@@ -509,95 +509,7 @@ export const useCreateMember = <
 };
 
 /**
- * @summary Bulk import members from CSV or Excel file
- */
-export const getImportMembersUrl = () => {
-  return `/api/members/import`;
-};
-
-export const importMembers = async (
-  importMembersBody: ImportMembersBody,
-  options?: RequestInit,
-): Promise<ImportResult> => {
-  const formData = new FormData();
-  formData.append(`file`, importMembersBody.file);
-
-  return customFetch<ImportResult>(getImportMembersUrl(), {
-    ...options,
-    method: "POST",
-    body: formData,
-  });
-};
-
-export const getImportMembersMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof importMembers>>,
-    TError,
-    { data: BodyType<ImportMembersBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof importMembers>>,
-  TError,
-  { data: BodyType<ImportMembersBody> },
-  TContext
-> => {
-  const mutationKey = ["importMembers"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof importMembers>>,
-    { data: BodyType<ImportMembersBody> }
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return importMembers(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ImportMembersMutationResult = NonNullable<
-  Awaited<ReturnType<typeof importMembers>>
->;
-export type ImportMembersMutationBody = BodyType<ImportMembersBody>;
-export type ImportMembersMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Bulk import members from CSV or Excel file
- */
-export const useImportMembers = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof importMembers>>,
-    TError,
-    { data: BodyType<ImportMembersBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof importMembers>>,
-  TError,
-  { data: BodyType<ImportMembersBody> },
-  TContext
-> => {
-  return useMutation(getImportMembersMutationOptions(options));
-};
-
-/**
- * @summary Get membership statistics
+ * @summary Get member statistics
  */
 export const getGetMemberStatsUrl = () => {
   return `/api/members/stats`;
@@ -648,7 +560,7 @@ export type GetMemberStatsQueryResult = NonNullable<
 export type GetMemberStatsQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get membership statistics
+ * @summary Get member statistics
  */
 
 export function useGetMemberStats<
@@ -672,7 +584,95 @@ export function useGetMemberStats<
 }
 
 /**
- * @summary Look up a member by QR code (no side effects)
+ * @summary Bulk import members from CSV or Excel file
+ */
+export const getImportMembersUrl = () => {
+  return `/api/members/import`;
+};
+
+export const importMembers = async (
+  importMembersBody: ImportMembersBody,
+  options?: RequestInit,
+): Promise<ImportResult> => {
+  const formData = new FormData();
+  formData.append(`file`, importMembersBody.file);
+
+  return customFetch<ImportResult>(getImportMembersUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getImportMembersMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importMembers>>,
+    TError,
+    { data: BodyType<ImportMembersBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importMembers>>,
+  TError,
+  { data: BodyType<ImportMembersBody> },
+  TContext
+> => {
+  const mutationKey = ["importMembers"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importMembers>>,
+    { data: BodyType<ImportMembersBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importMembers(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportMembersMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importMembers>>
+>;
+export type ImportMembersMutationBody = BodyType<ImportMembersBody>;
+export type ImportMembersMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Bulk import members from CSV or Excel file
+ */
+export const useImportMembers = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importMembers>>,
+    TError,
+    { data: BodyType<ImportMembersBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importMembers>>,
+  TError,
+  { data: BodyType<ImportMembersBody> },
+  TContext
+> => {
+  return useMutation(getImportMembersMutationOptions(options));
+};
+
+/**
+ * @summary Look up member by QR code
  */
 export const getScanMemberUrl = (qrCode: string) => {
   return `/api/members/scan/${qrCode}`;
@@ -732,7 +732,7 @@ export type ScanMemberQueryResult = NonNullable<
 export type ScanMemberQueryError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Look up a member by QR code (no side effects)
+ * @summary Look up member by QR code
  */
 
 export function useScanMember<
@@ -1020,7 +1020,7 @@ export const createEvent = async (
 };
 
 export const getCreateEventMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1061,13 +1061,13 @@ export type CreateEventMutationResult = NonNullable<
   Awaited<ReturnType<typeof createEvent>>
 >;
 export type CreateEventMutationBody = BodyType<EventInput>;
-export type CreateEventMutationError = ErrorType<ErrorResponse>;
+export type CreateEventMutationError = ErrorType<unknown>;
 
 /**
  * @summary Create a new event
  */
 export const useCreateEvent = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1189,7 +1189,7 @@ export const deleteEvent = async (
 };
 
 export const getDeleteEventMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1230,13 +1230,13 @@ export type DeleteEventMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteEvent>>
 >;
 
-export type DeleteEventMutationError = ErrorType<ErrorResponse>;
+export type DeleteEventMutationError = ErrorType<unknown>;
 
 /**
  * @summary Delete an event
  */
 export const useDeleteEvent = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1343,7 +1343,7 @@ export function useListDuties<
 }
 
 /**
- * @summary Assign a member to duty at an event
+ * @summary Assign a member to a duty
  */
 export const getCreateDutyUrl = (id: number) => {
   return `/api/events/${id}/duties`;
@@ -1363,7 +1363,7 @@ export const createDuty = async (
 };
 
 export const getCreateDutyMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1404,13 +1404,13 @@ export type CreateDutyMutationResult = NonNullable<
   Awaited<ReturnType<typeof createDuty>>
 >;
 export type CreateDutyMutationBody = BodyType<DutyInput>;
-export type CreateDutyMutationError = ErrorType<ErrorResponse>;
+export type CreateDutyMutationError = ErrorType<unknown>;
 
 /**
- * @summary Assign a member to duty at an event
+ * @summary Assign a member to a duty
  */
 export const useCreateDuty = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1448,7 +1448,7 @@ export const deleteDuty = async (
 };
 
 export const getDeleteDutyMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1489,13 +1489,13 @@ export type DeleteDutyMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteDuty>>
 >;
 
-export type DeleteDutyMutationError = ErrorType<ErrorResponse>;
+export type DeleteDutyMutationError = ErrorType<unknown>;
 
 /**
  * @summary Remove a duty assignment
  */
 export const useDeleteDuty = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1515,7 +1515,7 @@ export const useDeleteDuty = <
 };
 
 /**
- * @summary Swap a duty assignment to a different member
+ * @summary Swap member in a duty slot
  */
 export const getSwapDutyUrl = (id: number, dutyId: number) => {
   return `/api/events/${id}/duties/${dutyId}/swap`;
@@ -1536,7 +1536,7 @@ export const swapDuty = async (
 };
 
 export const getSwapDutyMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1577,13 +1577,13 @@ export type SwapDutyMutationResult = NonNullable<
   Awaited<ReturnType<typeof swapDuty>>
 >;
 export type SwapDutyMutationBody = BodyType<SwapDutyInput>;
-export type SwapDutyMutationError = ErrorType<ErrorResponse>;
+export type SwapDutyMutationError = ErrorType<unknown>;
 
 /**
- * @summary Swap a duty assignment to a different member
+ * @summary Swap member in a duty slot
  */
 export const useSwapDuty = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1715,7 +1715,7 @@ export function useListAttendance<
 }
 
 /**
- * @summary Scan QR — checks active duty for the event, logs attendance
+ * @summary Scan QR — logs attendance for any valid member; notes duty assignment if present
  */
 export const getAttendanceScanUrl = () => {
   return `/api/attendance/scan`;
@@ -1778,7 +1778,7 @@ export type AttendanceScanMutationBody = BodyType<AttendanceScanInput>;
 export type AttendanceScanMutationError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Scan QR — checks active duty for the event, logs attendance
+ * @summary Scan QR — logs attendance for any valid member; notes duty assignment if present
  */
 export const useAttendanceScan = <
   TError = ErrorType<ErrorResponse>,

@@ -29,9 +29,9 @@ export interface Member {
   /** @nullable */
   phone?: string | null;
   organization: string;
-  qrCode: string;
   /** @nullable */
-  notes?: string | null;
+  unit?: string | null;
+  qrCode: string;
   createdAt: string;
 }
 
@@ -50,7 +50,7 @@ export interface MemberInput {
   email: string;
   phone?: string;
   organization: MemberInputOrganization;
-  notes?: string;
+  unit?: string;
 }
 
 export interface MemberStats {
@@ -59,6 +59,10 @@ export interface MemberStats {
   uersc: number;
   drrrc: number;
   both: number;
+}
+
+export interface ImportMembersBody {
+  file: Blob;
 }
 
 export interface ImportResult {
@@ -111,14 +115,20 @@ export interface SwapDutyInput {
 
 export interface AttendanceRecordDetail {
   id: number;
-  dutyAssignmentId: number;
+  /** @nullable */
+  dutyAssignmentId?: number | null;
   memberId: number;
   memberName: string;
   memberEmail: string;
   memberOrganization?: string;
-  designation: string;
-  startTime: string;
-  endTime: string;
+  memberUnit?: string;
+  /** @nullable */
+  designation?: string | null;
+  /** @nullable */
+  startTime?: string | null;
+  /** @nullable */
+  endTime?: string | null;
+  isWalkIn?: boolean;
   scannedAt: string;
 }
 
@@ -131,6 +141,7 @@ export interface ScanResult {
   member: Member;
   accessGranted: boolean;
   alreadyLogged: boolean;
+  isWalkIn?: boolean;
   duty?: DutyAssignmentDetail;
   attendance?: AttendanceRecordDetail;
   message?: string;
@@ -139,10 +150,6 @@ export interface ScanResult {
 export interface ErrorResponse {
   error: string;
 }
-
-export type ImportMembersBody = {
-  file: Blob;
-};
 
 export type ListAttendanceParams = {
   format?: ListAttendanceFormat;
