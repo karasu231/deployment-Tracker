@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Users, UserPlus, QrCode, LayoutDashboard, Shield,
-  Menu, X, LogOut, ChevronRight, CalendarDays, Upload,
+  Menu, X, LogOut, ChevronRight, CalendarDays, Upload, CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
@@ -29,6 +29,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/members/import", label: "Import Members", icon: Upload },
     { href: "/events", label: "Events & Duty Roster", icon: CalendarDays },
     { href: "/scan", label: "Scan QR", icon: QrCode },
+    { href: "/id-card", label: "ID Card Generator", icon: CreditCard },
   ];
 
   const isActive = (href: string) =>

@@ -15,6 +15,7 @@ import Scan from "@/pages/scan";
 import Events from "@/pages/events";
 import EventDetail from "@/pages/event-detail";
 import Login from "@/pages/login";
+import IdCard from "@/pages/id-card";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -47,6 +48,7 @@ function ProtectedRouter() {
         <Route path="/events/:id" component={EventDetail} />
         <Route path="/events" component={Events} />
         <Route path="/scan" component={Scan} />
+        <Route path="/id-card" component={IdCard} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
